@@ -85,7 +85,7 @@ NOTAS_VERSION = os.path.normpath(
 )
 
 # Versión embebida en tiempo de compilación (inyectada por build-deb.sh)
-AIO_DEBIAN_GUI_VERSION = "1.6.6"
+AIO_DEBIAN_GUI_VERSION = "1.6.7"
 
 RECOMMENDED_ICON_DIR = os.path.normpath(
     os.path.join(os.path.dirname(__file__), "../share/aio-debian-gui/recommended-icons")
@@ -2737,12 +2737,16 @@ class VentanaPrincipal(Gtk.Window):
         aplicar.get_style_context().add_class("suggested-action")
         aplicar.connect("clicked", self._accion_grub, "apply")
         self.grub_acciones.pack_start(aplicar, False, False, 0)
+        actualizar = Gtk.Button(label=traducir("Actualizar GRUB"))
+        actualizar.connect("clicked", self._accion_grub, "regenerate")
+        self.grub_acciones.pack_start(actualizar, False, False, 0)
         self.grub_restaurar = Gtk.Button(label=traducir("Restaurar ajustes del sistema"))
         self.grub_restaurar.set_sensitive(False)
         self.grub_restaurar.connect("clicked", self._accion_grub, "restore")
         self.grub_acciones.pack_start(self.grub_restaurar, False, False, 0)
         for boton, icono in ((cargar, "view-refresh-symbolic"),
                              (aplicar, "document-save-symbolic"),
+                             (actualizar, "view-refresh-symbolic"),
                              (self.grub_restaurar, "document-revert-symbolic")):
             boton.set_image(Gtk.Image.new_from_icon_name(icono, Gtk.IconSize.BUTTON))
             boton.set_always_show_image(True)
@@ -2755,7 +2759,22 @@ class VentanaPrincipal(Gtk.Window):
         if not self.grub_pagina.get_sensitive() or (accion != "status" and self.grub_estado is None):
             return
         argumentos = ["status"]
-        if accion != "status":
+        if accion == "regenerate":
+            dialogo = Gtk.MessageDialog(
+                transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+                buttons=Gtk.ButtonsType.NONE, text=traducir("¿Actualizar el arranque de GRUB?"))
+            dialogo.format_secondary_text(traducir(
+                "Se regenerará el menú con los ajustes guardados y se volverán a detectar "
+                "otros sistemas si os-prober está activado. Puede tardar un poco."))
+            dialogo.add_button(traducir("Cancelar"), Gtk.ResponseType.CANCEL)
+            dialogo.add_button(traducir("Continuar"), Gtk.ResponseType.OK)
+            dialogo.set_default_response(Gtk.ResponseType.CANCEL)
+            continuar = dialogo.run() == Gtk.ResponseType.OK
+            dialogo.destroy()
+            if not continuar:
+                return
+            argumentos = ["regenerate"]
+        elif accion != "status":
             ajustes = {}
             if accion == "apply":
                 entrada = self.grub_entrada.get_active_id()
@@ -2897,7 +2916,9 @@ class VentanaPrincipal(Gtk.Window):
         self.grub_formulario.set_sensitive(True)
         self.grub_acciones.set_sensitive(True)
         self.grub_restaurar.set_sensitive(bool(ajustes))
-        mensaje = ("Los cambios se aplicarán en el próximo arranque." if accion == "apply"
+        mensaje = ("GRUB actualizado. Los cambios se aplicarán en el próximo arranque."
+                   if accion == "regenerate" else
+                   "Los cambios se aplicarán en el próximo arranque." if accion == "apply"
                    else "Ajustes de GRUB cargados.")
         if estado.get("overridden"):
             mensaje = ("Otro archivo de GRUB está cambiando algunos valores guardados. "

@@ -2162,6 +2162,14 @@ GRUB_LABELS = [
     ("No se pudo gestionar el arranque de GRUB", "Could not manage GRUB boot settings",
      "Impossible de gérer le démarrage de GRUB", "无法管理 GRUB 启动设置"),
     ("Entrada no disponible", "Entry unavailable", "Entrée indisponible", "启动项不可用"),
+    ("Actualizar GRUB", "Update GRUB", "Mettre à jour GRUB", "更新 GRUB"),
+    ("GRUB actualizado. Los cambios se aplicarán en el próximo arranque.",
+     "GRUB updated. The changes take effect on the next boot.",
+     "GRUB mis à jour. Les modifications prendront effet au prochain démarrage.", "GRUB 已更新。更改将在下次启动时生效。"),
+    ("Se regenerará el menú con los ajustes guardados y se volverán a detectar otros sistemas si os-prober está activado. Puede tardar un poco.",
+     "The menu will be regenerated using saved settings and other systems will be detected again if os-prober is enabled. This may take a while.",
+     "Le menu sera régénéré avec les paramètres enregistrés et les autres systèmes seront détectés à nouveau si os-prober est activé. Cela peut prendre un moment.",
+     "将使用已保存的设置重新生成菜单，并在启用 os-prober 时重新检测其他系统。这可能需要一些时间。"),
     ("Ajustes de GRUB cargados.", "GRUB settings loaded.", "Paramètres de GRUB chargés.", "GRUB 设置已加载。"),
 ]
 for language, column in (("en", 1), ("fr", 2), ("zh", 3)):

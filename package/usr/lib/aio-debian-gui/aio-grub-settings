@@ -216,6 +216,9 @@ def manage(defaults, config, regenerate, action, request=None):
     revision = hashlib.sha256(previous.encode()).hexdigest()
     generated = config.read_text(errors="replace")
     entries = menu_entries(generated)
+    if action == "regenerate":
+        regenerate(config, values.get("GRUB_DEFAULT"))
+        return manage(defaults, config, regenerate, "status")
     if action == "apply":
         if not isinstance(request, dict) or request.keys() != {"revision", "settings"}:
             raise ValueError("Invalid GRUB request.")
@@ -340,8 +343,8 @@ def main():
     except (OSError, subprocess.SubprocessError):
         raise ValueError("grub-script-check is not installed on host.")
     args = sys.argv[1:]
-    if args == ["status"]:
-        action, request = "status", None
+    if args in (["status"], ["regenerate"]):
+        action, request = args[0], None
     elif len(args) == 2 and args[0] == "apply" and len(args[1]) <= 8192:
         action, request = "apply", json.loads(args[1])
     else:

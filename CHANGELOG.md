@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.6.7
+
+- Inicio incluye «Actualizar GRUB» para regenerar el menú con los ajustes guardados y volver a detectar otros sistemas cuando OS Prober está activado. Los cambios de ajustes siguen regenerando GRUB automáticamente.
+
 ## 1.6.6
 
 - El asistente de primer arranque conserva su estado completado al cambiar el tema o la interfaz y recupera ese estado aunque se pierdan las preferencias del usuario.

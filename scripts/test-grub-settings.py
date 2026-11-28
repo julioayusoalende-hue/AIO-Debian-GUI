@@ -70,6 +70,39 @@ class BootSettingsTests(unittest.TestCase):
         effective = self.manage("status")["effective"]
         self.assertEqual((effective["GRUB_TIMEOUT"], effective["GRUB_TIMEOUT_STYLE"]), ("10", "menu"))
 
+    def test_manual_regeneration_refreshes_entries_without_changing_settings(self):
+        status = self.manage("status")
+        settings = {"GRUB_TIMEOUT": "8", "GRUB_DISABLE_OS_PROBER": "false"}
+        self.manage("apply", {"revision": status["revision"], "settings": settings})
+        previous = self.fragment.read_bytes()
+        defaults = self.defaults.read_bytes()
+        self.regenerate.reset_mock()
+
+        def detect(config, required_entry):
+            config.write_text(config.read_text() + "menuentry 'Other Linux' --id=other {\n}\n")
+
+        self.regenerate.side_effect = detect
+        updated = self.manage("regenerate")
+        self.regenerate.assert_called_once_with(self.config, None)
+        self.assertIn("other", [entry["id"] for entry in updated["entries"]])
+        self.assertEqual(updated["settings"], settings)
+        self.assertEqual(self.fragment.read_bytes(), previous)
+        self.assertEqual(self.defaults.read_bytes(), defaults)
+
+    def test_manual_regeneration_failure_preserves_settings(self):
+        status = self.manage("status")
+        settings = {"GRUB_DEFAULT": "gnulinux-simple-disk"}
+        self.manage("apply", {"revision": status["revision"], "settings": settings})
+        previous = self.fragment.read_bytes()
+        config = self.config.read_bytes()
+        self.regenerate.reset_mock()
+        self.regenerate.side_effect = ValueError("generation failed")
+        with self.assertRaisesRegex(ValueError, "generation failed"):
+            self.manage("regenerate")
+        self.regenerate.assert_called_once_with(self.config, "gnulinux-simple-disk")
+        self.assertEqual(self.fragment.read_bytes(), previous)
+        self.assertEqual(self.config.read_bytes(), config)
+
     def test_apply_and_restore(self):
         old_defaults = self.defaults.read_text()
         status = self.manage("status")
