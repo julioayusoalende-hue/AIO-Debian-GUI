@@ -2730,7 +2730,8 @@ class VentanaPrincipal(Gtk.Window):
             "Usa 0 para arrancar al instante, -1 para esperar indefinidamente "
             "o deja el campo vacío para usar los ajustes del sistema.", dim=True),
             False, False, 0)
-        self.grub_acciones = Gtk.Box(spacing=8)
+        self.grub_acciones = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.grub_acciones.set_halign(Gtk.Align.START)
         self.grub_acciones.set_sensitive(False)
         caja.pack_start(self.grub_acciones, False, False, 0)
         aplicar = Gtk.Button(label=traducir("Aplicar cambios"))
