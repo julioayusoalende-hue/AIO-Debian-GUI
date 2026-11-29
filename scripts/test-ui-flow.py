@@ -556,10 +556,15 @@ for language in ('es', 'en', 'fr', 'zh'):
             {'icon': 'missing-app-icon', 'fallback_icon': app.APPS_RECOMENDADAS[index]['fallback_icon']},
             fallback_theme,
         ) == app.APPS_RECOMENDADAS[index]['fallback_icon']
-    assert {key for key in w.recommended_buttons if key[1] == 'deb'} == {
+    expected_deb = {
         ('audacity', 'deb'), ('btop', 'deb'), ('celluloid', 'deb'), ('deluge', 'deb'), ('flameshot', 'deb'), ('gimp', 'deb'), ('gparted', 'deb'), ('handbrake', 'deb'),
-        ('hplip-gui', 'deb'), ('htop', 'deb'), ('kdenlive', 'deb'), ('kitty', 'deb'), ('qbittorrent', 'deb'), ('retroarch', 'deb'), ('vlc', 'deb')
+        ('hplip-gui', 'deb'), ('htop', 'deb'), ('kdenlive', 'deb'), ('kitty', 'deb'), ('qbittorrent', 'deb'), ('retroarch', 'deb'), ('vlc', 'deb'),
+        ('gnome-boxes', 'deb'),
     }
+    if w.distribucion == 'debian':
+        expected_deb.add(('firefox', 'deb'))
+    assert {key for key in w.recommended_buttons if key[1] == 'deb'} == expected_deb
+    assert ('virtualbox', 'deb-download') in w.recommended_buttons
     assert ('feishin', 'flatpak') in w.recommended_buttons
     assert ('steam', 'deb-download') in w.recommended_buttons
     assert ('heroic', 'deb-download') in w.recommended_buttons
@@ -573,7 +578,10 @@ for language in ('es', 'en', 'fr', 'zh'):
     assert ('onlyoffice', 'deb-download') in w.recommended_buttons
     for app_id, flatpak_id in (
         ('audacity', 'org.audacityteam.Audacity'),
+        ('bazaar', 'io.github.kolunmi.Bazaar'),
         ('bitwarden', 'com.bitwarden.desktop'),
+        ('firefox', 'org.mozilla.firefox'),
+        ('gnome-boxes', 'org.gnome.Boxes'),
         ('flameshot', 'org.flameshot.Flameshot'),
         ('gradia', 'be.alexandervanhee.gradia'),
         ('onlyoffice', 'org.onlyoffice.desktopeditors'),
