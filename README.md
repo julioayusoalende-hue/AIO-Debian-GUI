@@ -26,20 +26,20 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ## Capturas de pantalla
 
-![Configuración y mantenimiento de AiO Debian GUI 1.6.5](docs/capturas/mantenimiento.png)
+![Configuración y mantenimiento de AiO Debian GUI 1.6.5](docs/capturas/mantenimiento-1.6.5.png)
 
-![Acerca de AiO Debian GUI 1.6.5](docs/capturas/acerca-de.png)
+![Acerca de AiO Debian GUI 1.6.5](docs/capturas/acerca-de-1.6.5.png)
 
 <details>
 <summary><strong>Gestor de software, Apps recomendadas, Backup, GRUB y Branding AyusOS</strong></summary>
 
 | Gestor de software | Apps recomendadas |
 | --- | --- |
-| ![Gestor de software con paquetes DEB](docs/capturas/gestor-software.png) | ![Catálogo de aplicaciones recomendadas con opciones DEB y Flatpak](docs/capturas/apps-recomendadas.png) |
+| ![Gestor de software con paquetes DEB](docs/capturas/gestor-software-1.6.5.png) | ![Catálogo de aplicaciones recomendadas con opciones DEB y Flatpak](docs/capturas/apps-recomendadas-1.6.5.png) |
 | **Backup** | **Ajustes de GRUB cargados** |
-| ![Opciones para copiar y restaurar repositorios y ajustes](docs/capturas/backup.png) | ![Configuración de GRUB con los ajustes cargados](docs/capturas/grub-ajustes-cargados.png) |
+| ![Opciones para copiar y restaurar repositorios y ajustes](docs/capturas/backup-1.6.5.png) | ![Configuración de GRUB con los ajustes cargados](docs/capturas/grub-ajustes-cargados-1.6.5.png) |
 | **Branding AyusOS** |  |
-| ![Tema, color de acento, fondos y tema de arranque de AyusOS](docs/capturas/branding-ayusos.png) |  |
+| ![Tema, color de acento, fondos y tema de arranque de AyusOS](docs/capturas/branding-ayusos-1.6.5.png) |  |
 
 </details>
 
@@ -48,11 +48,11 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 | Salud del sistema | Detalles técnicos |
 | --- | --- |
-| ![Panel Salud del sistema con comprobaciones preventivas](docs/capturas/diagnostico.png) | ![Detalles técnicos de la distribución, el hardware y el escritorio](docs/capturas/detalles-tecnicos.png) |
+| ![Panel Salud del sistema con comprobaciones preventivas](docs/capturas/diagnostico-1.6.5.png) | ![Detalles técnicos de la distribución, el hardware y el escritorio](docs/capturas/detalles-tecnicos-1.6.5.png) |
 | **Novedades de la versión** | **Preferencias** |
-| ![Ventana de novedades de AiO Debian GUI](docs/capturas/novedades.png) | ![Preferencias de idioma, apariencia e interfaz simple](docs/capturas/preferencias.png) |
+| ![Ventana de novedades de AiO Debian GUI](docs/capturas/novedades-1.6.5.png) | ![Preferencias de idioma, apariencia e interfaz simple](docs/capturas/preferencias-1.6.5.png) |
 | **Programación** |  |
-| ![Configuración del mantenimiento automático y última ejecución](docs/capturas/programacion.png) |  |
+| ![Configuración del mantenimiento automático y última ejecución](docs/capturas/programacion-1.6.5.png) |  |
 
 </details>
 
