@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from collections import deque
 from pathlib import Path
 
 from .admin import (
@@ -33,6 +34,25 @@ def run(args, timeout=None, stdin=None):
         raise RuntimeError((result.stderr or result.stdout).strip()
                            or f'{args[0]} terminó con código {result.returncode}')
     return result.stdout
+
+
+def run_with_progress(args, progress, stdin=None):
+    """Lee el progreso de APT en directo y conserva las últimas líneas de error."""
+    output = deque(maxlen=60)
+    with subprocess.Popen(args, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, encoding='utf-8', errors='replace',
+                          env={**os.environ, 'LC_ALL': 'C.UTF-8'}) as process:
+        for line in process.stdout:
+            if line.startswith(('pmstatus:', 'dlstatus:')):
+                match = re.match(r'^pmstatus:[^:]+:(?:[A-Za-z][A-Za-z0-9-]*:)?([0-9]+(?:\.[0-9]+)?):', line)
+                if match:
+                    fraction = float(match[1]) / 100
+                    if 0 <= fraction <= 1:
+                        progress(fraction)
+                continue
+            output.append(line)
+        if process.wait():
+            raise RuntimeError(''.join(output).strip() or f'{args[0]} terminó con código {process.returncode}')
 
 
 def preview_local_deb(filename):
@@ -78,8 +98,10 @@ def install_flatpakref(data, command):
             return run(command, stdin=source)
 
 
-def install_local_deb(filename, command):
+def install_local_deb(filename, command, progress=None):
     with open(filename, 'rb') as source:
+        if progress is not None:
+            return run_with_progress(command, progress, stdin=source)
         return run(command, stdin=source)
 
 

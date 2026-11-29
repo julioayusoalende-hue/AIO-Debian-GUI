@@ -2,6 +2,7 @@
 """Flujo GTK de selección múltiple y cola de instalación del gestor de software."""
 import sys
 import time
+from threading import Event
 from pathlib import Path
 from unittest.mock import patch
 
@@ -80,6 +81,38 @@ with patch.object(backend, 'run', return_value=''), \
     assert captured, 'No se confirmó la cola'
     assert [item['identifier'] for item in captured['items']] == ['uno:amd64']
     assert captured['page'] == 0 and not page.busy
+
+for error in (None, 'APT devolvió un error de prueba'):
+    continuar = Event()
+
+    def ejecutar(_command, progress):
+        progress(0.42)
+        assert continuar.wait(3)
+        if error:
+            raise RuntimeError(error)
+
+    with patch.object(backend, 'run_with_progress', side_effect=ejecutar), \
+         patch.object(page, 'message', return_value=True) as dialog, \
+         patch.object(page, 'load'):
+        page.modify('Desinstalar Uno', ['apt'])
+        assert page.progress.get_visible()
+        try:
+            limit = time.monotonic() + 2
+            while page.progress.get_fraction() < 0.42 and time.monotonic() < limit:
+                while Gtk.events_pending():
+                    Gtk.main_iteration()
+                time.sleep(.005)
+            assert page.progress.get_fraction() == 0.42
+        finally:
+            continuar.set()
+        limit = time.monotonic() + 2
+        while page.busy and time.monotonic() < limit:
+            while Gtk.events_pending():
+                Gtk.main_iteration()
+            time.sleep(.005)
+        assert not page.busy and not page.progress.get_visible()
+        assert dialog.call_args.args == (('Error', error) if error else
+                                        ('Operación completada', 'Desinstalar Uno'))
 
 page.destroy()
 window.destroy()

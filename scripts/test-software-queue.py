@@ -9,7 +9,7 @@ sys.path.insert(0, str(root / "package/usr/lib/aio-debian-gui"))
 from software_manager import admin
 from software_manager.manager import SoftwareManagerPage
 
-APT = ['/usr/bin/apt-get', '-y', '-o', 'Dpkg::Options::=--force-confold']
+APT = ['/usr/bin/apt-get', '-y', '-o', 'Dpkg::Options::=--force-confold', '-o', 'APT::Status-Fd=1']
 HELPER = ['/usr/bin/pkexec', '/usr/lib/aio-debian-gui/aio-debian-gui-helper', '--software']
 
 # Flatpak del sistema: varias referencias en una sola operación.

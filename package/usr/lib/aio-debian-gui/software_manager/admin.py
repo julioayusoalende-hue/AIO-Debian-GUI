@@ -173,7 +173,8 @@ def main(args):
         raise ValueError('Esta operación requiere permisos de administración.')
     command, *values = args
     env = {**os.environ, 'DEBIAN_FRONTEND': 'noninteractive'}
-    apt = ['/usr/bin/apt-get', '-y', '-o', 'Dpkg::Options::=--force-confold']
+    apt = ['/usr/bin/apt-get', '-y', '-o', 'Dpkg::Options::=--force-confold',
+           '-o', 'APT::Status-Fd=1']
     if command == 'install-flatpakref' and len(values) == 1 and re.fullmatch('[a-f0-9]{64}', values[0]):
         data = sys.stdin.buffer.read(FLATPAKREF_MAX + 1)
         if hashlib.sha256(data).hexdigest() != values[0]:

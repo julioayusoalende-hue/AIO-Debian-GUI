@@ -34,6 +34,7 @@ class SoftwareManagerPage(Gtk.Box):
         self.timer = 0
         self.busy = False
         self.applying_changes = False
+        self.progress_timer = 0
         self.catalogues = {}
         self.catalogue_extra = {}
         self.loaded = False
@@ -136,6 +137,10 @@ class SoftwareManagerPage(Gtk.Box):
 
         self.status = Gtk.Label(xalign=0, ellipsize=3)
         self.pack_end(self.status, False, False, 0)
+        self.progress = Gtk.ProgressBar()
+        self.progress.set_show_text(True)
+        self.progress.set_no_show_all(True)
+        self.pack_end(self.progress, False, False, 0)
 
         self.page.connect('changed', self.change_page)
         self.scope.connect('changed', self.change_page)
@@ -159,6 +164,7 @@ class SoftwareManagerPage(Gtk.Box):
 
     def on_destroy(self, _widget):
         self.destroyed = True
+        self._detener_progreso()
         if self.timer:
             GLib.source_remove(self.timer)
             self.timer = 0
@@ -229,6 +235,25 @@ class SoftwareManagerPage(Gtk.Box):
         self.load()
         self.show_details()
 
+    def _pulso_progreso(self):
+        self.progress.pulse()
+        return GLib.SOURCE_CONTINUE
+
+    def _detener_progreso(self):
+        if self.progress_timer:
+            GLib.source_remove(self.progress_timer)
+            self.progress_timer = 0
+
+    def _mostrar_progreso(self, fraction):
+        if not self.destroyed and self.applying_changes:
+            self._detener_progreso()
+            self.progress.set_fraction(max(fraction, self.progress.get_fraction()))
+            self.progress.set_text(None)
+        return GLib.SOURCE_REMOVE
+
+    def _informar_progreso(self, fraction):
+        GLib.idle_add(self._mostrar_progreso, fraction)
+
     def job(self, message, task, completed, privileged=False):
         self.busy = True
         for widget in (self.page, self.scope, self.actions, self.queue_actions):
@@ -239,16 +264,25 @@ class SoftwareManagerPage(Gtk.Box):
             token = self.window._iniciar_operacion('Gestor de software')
             if token is None:
                 self.busy = False
+                self.applying_changes = False
                 for widget in (self.page, self.scope, self.actions, self.queue_actions):
                     widget.set_sensitive(True)
                 self.status.set_text(self.translate('Espera a que termine la operación actual.'))
                 return
+        if privileged:
+            self.progress.set_fraction(0)
+            self.progress.set_text(message)
+            self.progress.show()
+            self.progress_timer = GLib.timeout_add(100, self._pulso_progreso)
         try:
             future = self.pool.submit(task)
         except Exception:
             if token is not None:
                 self.window._finalizar_operacion(token)
             self.busy = False
+            self.applying_changes = False
+            self._detener_progreso()
+            self.progress.hide()
             for widget in (self.page, self.scope, self.actions, self.queue_actions):
                 widget.set_sensitive(True)
             raise
@@ -260,6 +294,9 @@ class SoftwareManagerPage(Gtk.Box):
                 return False
             self.applying_changes = False
             self.busy = False
+            if privileged:
+                self._detener_progreso()
+                self.progress.hide()
             for widget in (self.page, self.scope, self.actions, self.queue_actions):
                 widget.set_sensitive(True)
             try:
@@ -625,11 +662,13 @@ class SoftwareManagerPage(Gtk.Box):
 
         def run_all():
             errors = []
-            for command in commands:
+            for index, command in enumerate(commands):
                 try:
-                    backend.run(command)
+                    backend.run_with_progress(
+                        command, lambda fraction, index=index: self._informar_progreso((index + fraction) / len(commands)))
                 except (RuntimeError, OSError, ValueError) as exc:
                     errors.append(str(exc))
+                self._informar_progreso((index + 1) / len(commands))
             return errors
 
         def finished(errors):
@@ -640,6 +679,8 @@ class SoftwareManagerPage(Gtk.Box):
             else:
                 self.queue.clear()
                 self.show_queue()
+                self.message(self.translate('Operaciones completadas'),
+                             self.translate('La cola se aplicó correctamente.'))
             self.load(force=True)
 
         self.applying_changes = True
@@ -675,12 +716,14 @@ class SoftwareManagerPage(Gtk.Box):
 
         def finished(_output):
             self.catalogues.clear()
+            self.message(self.translate('Operación completada'), title)
             self.load(force=True)
 
         if command[:2] == ['/usr/bin/flatpak', '--system'] and self.passwordless():
             command = self.admin('flatpak-system', *command[2:])
         self.applying_changes = True
-        self.job('Aplicando cambios…', lambda: backend.run(command), finished, privileged=True)
+        self.job(title + '…', lambda: backend.run_with_progress(command, self._informar_progreso),
+                 finished, privileged=True)
 
     def package_action(self, page, scope, row, action):
         name, identifier, _, _, origin = row
@@ -815,7 +858,7 @@ class SoftwareManagerPage(Gtk.Box):
                 self.applying_changes = True
                 command = (self.admin('install-trusted-local', digest, package) if trusted else
                            ['/usr/bin/pkexec', backend.ADMIN, 'install-local', digest])
-                self.job('Instalando el paquete…', lambda: backend.install_local_deb(filename, command),
+                self.job('Instalando el paquete…', lambda: backend.install_local_deb(filename, command, self._informar_progreso),
                          installed, privileged=True)
 
         def installed(_output):

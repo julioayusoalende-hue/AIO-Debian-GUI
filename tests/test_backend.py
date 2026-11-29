@@ -205,3 +205,14 @@ class TestDeb822Records:
 
 if __name__ == '__main__':
     sys.exit(pytest.main([__file__, '-v']))
+
+
+def test_mutation_stream_reports_apt_progress_and_failure():
+    progress = []
+    command = [sys.executable, '-c',
+               "print('pmstatus:example:amd64:28.50:Installing'); "
+               "print('pmstatus:example:65:Configuring'); print('dpkg: error de prueba'); "
+               "raise SystemExit(100)"]
+    with pytest.raises(RuntimeError, match='dpkg: error de prueba'):
+        backend.run_with_progress(command, progress.append)
+    assert progress == [0.285, 0.65]

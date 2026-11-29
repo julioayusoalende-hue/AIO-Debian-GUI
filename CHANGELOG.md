@@ -3,6 +3,7 @@
 ## 1.6.7
 
 - Inicio incluye «Actualizar GRUB» para regenerar el menú con los ajustes guardados y volver a detectar otros sistemas cuando OS Prober está activado. Los cambios de ajustes siguen regenerando GRUB automáticamente.
+- El gestor de software muestra el progreso real de APT durante instalaciones y cambios, y confirma al terminar las operaciones y las colas.
 
 ## 1.6.6
 
