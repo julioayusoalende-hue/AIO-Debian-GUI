@@ -156,13 +156,12 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 1.6.8
+- version: 1.6.9
   type: stable
   unix-timestamp: 1795910400
   description:
     C: >-
-      <ul><li>El gestor de software muestra el progreso real de APT durante instalaciones y cambios, y confirma al terminar
-      las operaciones y las colas.</li></ul>
+      <ul><li>Apps recomendadas incorpora Firefox, Cajas de GNOME, VirtualBox y Bazaar con sus iconos.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none
