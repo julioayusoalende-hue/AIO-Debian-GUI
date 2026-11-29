@@ -156,13 +156,13 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 1.6.7
+- version: 1.6.8
   type: stable
-  unix-timestamp: 1795824000
+  unix-timestamp: 1795910400
   description:
     C: >-
-      <ul><li>Inicio incluye «Actualizar GRUB» para regenerar el menú con los ajustes guardados y volver a detectar otros
-      sistemas cuando OS Prober está activado. Los cambios de ajustes siguen regenerando GRUB automáticamente.</li></ul>
+      <ul><li>El gestor de software muestra el progreso real de APT durante instalaciones y cambios, y confirma al terminar
+      las operaciones y las colas.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none
