@@ -522,15 +522,15 @@ for language in ('es', 'en', 'fr', 'zh'):
     settle()
     assert w.get_size()[0] <= 601, (language, w.get_size())
     assert all(button.get_mapped() for button in w.recommended_buttons.values())
-    assert len(w.recommended_grid.get_children()) == 30
+    assert len(w.recommended_grid.get_children()) == 34
     first = w.recommended_grid.get_child_at_index(0)
     second = w.recommended_grid.get_child_at_index(1)
     assert first.get_allocation().x == second.get_allocation().x
     esperar_disposicion(w, 1160)
     assert first.get_allocation().y == second.get_allocation().y
     assert first.get_allocation().x < second.get_allocation().x
-    expected_names = ['Audacity', 'Bitwarden', 'Brave', 'btop', 'Celluloid', 'Deluge', 'Feishin', 'Flameshot', 'Gear Lever', 'Ghostty', 'GIMP',
-                      'Google Chrome', 'GParted', 'Gradia', 'HandBrake', 'Heroic Games Launcher', 'HPLIP (HP Toolbox)', 'htop', 'Kdenlive', 'Kitty', 'ONLYOFFICE Desktop Editors', 'Plex', 'qBittorrent', 'RetroArch', 'Spotify', 'Steam', 'Switcheroo', 'Video Downloader', 'VLC', 'Zoom Workplace']
+    expected_names = ['Audacity', 'Bazaar', 'Bitwarden', 'Brave', 'btop', 'Celluloid', 'Cajas de GNOME', 'Deluge', 'Feishin', 'Firefox', 'Flameshot', 'Gear Lever', 'Ghostty', 'GIMP',
+                      'Google Chrome', 'GParted', 'Gradia', 'HandBrake', 'Heroic Games Launcher', 'HPLIP (HP Toolbox)', 'htop', 'Kdenlive', 'Kitty', 'ONLYOFFICE Desktop Editors', 'Plex', 'qBittorrent', 'RetroArch', 'Spotify', 'Steam', 'Switcheroo', 'Video Downloader', 'VirtualBox', 'VLC', 'Zoom Workplace']
     assert [item['name'] for item in app.APPS_RECOMENDADAS] == expected_names
     for index, name in enumerate(expected_names):
         card = w.recommended_grid.get_child_at_index(index).get_child()
@@ -538,7 +538,7 @@ for language in ('es', 'en', 'fr', 'zh'):
         contents = card.get_child().get_children()
         header = contents[0].get_children()
         assert isinstance(header[0], Gtk.Image)
-        assert header[1].get_text() == name
+        assert header[1].get_text() == app.traducir(name)
         image = header[0]
         if 'bundled_icon' in app.APPS_RECOMENDADAS[index]:
             assert image.get_storage_type() == Gtk.ImageType.PIXBUF

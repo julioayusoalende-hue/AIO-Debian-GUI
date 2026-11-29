@@ -85,7 +85,7 @@ NOTAS_VERSION = os.path.normpath(
 )
 
 # Versión embebida en tiempo de compilación (inyectada por build-deb.sh)
-AIO_DEBIAN_GUI_VERSION = "1.6.8"
+AIO_DEBIAN_GUI_VERSION = "1.6.9"
 
 RECOMMENDED_ICON_DIR = os.path.normpath(
     os.path.join(os.path.dirname(__file__), "../share/aio-debian-gui/recommended-icons")
@@ -311,6 +311,16 @@ APPS_RECOMENDADAS = [
         ],
     },
     {
+        "id": "bazaar", "name": "Bazaar",
+        "category": "Sistema",
+        "icon": "io.github.kolunmi.Bazaar", "bundled_icon": "bazaar.png",
+        "fallback_icon": "system-software-install",
+        "description": "Descubre, instala y gestiona aplicaciones Flatpak.",
+        "channels": [
+            {"type": "flatpak", "app_id": "io.github.kolunmi.Bazaar"},
+        ],
+    },
+    {
         "id": "bitwarden", "name": "Bitwarden",
         "category": "Internet",
         "icon": "com.bitwarden.desktop", "bundled_icon": "bitwarden.png",
@@ -354,6 +364,17 @@ APPS_RECOMENDADAS = [
         ],
     },
     {
+        "id": "gnome-boxes", "name": "Cajas de GNOME",
+        "category": "Sistema",
+        "icon": "org.gnome.Boxes", "bundled_icon": "gnome-boxes.png",
+        "fallback_icon": "computer",
+        "description": "Crea y ejecuta máquinas virtuales desde GNOME.",
+        "channels": [
+            {"type": "deb", "package": "gnome-boxes", "command": "gnome-boxes"},
+            {"type": "flatpak", "app_id": "org.gnome.Boxes"},
+        ],
+    },
+    {
         "id": "deluge", "name": "Deluge",
         "category": "Internet",
         "icon": "deluge", "bundled_icon": "deluge.png",
@@ -375,6 +396,16 @@ APPS_RECOMENDADAS = [
         "channels": [
             {"type": "deb-download", "package": "feishin", "uri": "https://github.com/jeffvli/feishin/releases/latest"},
             {"type": "flatpak", "app_id": "org.jeffvli.feishin"},
+        ],
+    },
+    {
+        "id": "firefox", "name": "Firefox",
+        "category": "Internet",
+        "icon": "org.mozilla.firefox", "bundled_icon": "firefox.png",
+        "fallback_icon": "web-browser",
+        "description": "Navegador web de Mozilla con protección contra rastreadores.",
+        "channels": [
+            {"type": "flatpak", "app_id": "org.mozilla.firefox"},
         ],
     },
     {
@@ -601,6 +632,17 @@ APPS_RECOMENDADAS = [
         "description": "Descarga vídeos de sitios compatibles para verlos sin conexión.",
         "channels": [
             {"type": "flatpak", "app_id": "com.github.unrud.VideoDownloader"},
+        ],
+    },
+    {
+        "id": "virtualbox", "name": "VirtualBox",
+        "category": "Sistema",
+        "icon": "virtualbox", "bundled_icon": "virtualbox.png",
+        "fallback_icon": "computer",
+        "description": "Crea y administra máquinas virtuales con Oracle VirtualBox.",
+        "channels": [
+            {"type": "deb-download", "package": "virtualbox-[0-9]*",
+             "uri": "https://www.virtualbox.org/wiki/Linux_Downloads"},
         ],
     },
     {
@@ -1397,6 +1439,11 @@ class VentanaPrincipal(Gtk.Window):
             if getattr(ext, "is_active", lambda: True)()
         ]
         self.canales_recomendados = {app["id"]: app["channels"] for app in APPS_RECOMENDADAS}
+        if self.distribucion == "debian":
+            self.canales_recomendados["firefox"] = [
+                {"type": "deb", "package": "firefox-esr", "command": "firefox-esr"},
+                *self.canales_recomendados["firefox"],
+            ]
         self.canales_recomendados["ghostty"] = canales_ghostty(self.datos_anfitrion)
         self.snapd_presente = paquete_instalado("snapd")
         self.flatpak_presente = es_flatpak() or shutil.which("flatpak") is not None
@@ -3115,7 +3162,7 @@ class VentanaPrincipal(Gtk.Window):
         if app.get("light_icon_background"):
             icono_app.get_style_context().add_class("aio-light-icon-background")
         cabecera.pack_start(icono_app, False, False, 0)
-        titulo = etiqueta(app["name"])
+        titulo = etiqueta(traducir(app["name"]))
         titulo.get_style_context().add_class("aio-heading")
         cabecera.pack_start(titulo, True, True, 0)
         contenido.pack_start(cabecera, False, False, 0)
@@ -3538,12 +3585,12 @@ class VentanaPrincipal(Gtk.Window):
     @staticmethod
     def _comprobar_deb_recomendada(paquete):
         proc = subprocess.run(
-            comando_host("dpkg-query", "-W", "-f=${db:Status-Status}", paquete),
+            comando_host("dpkg-query", "-W", "-f=${db:Status-Status}\n", paquete),
             capture_output=True, text=True, timeout=15,
             env={**os.environ, "LC_ALL": "C"},
         )
         if proc.returncode == 0:
-            return proc.stdout.strip() == "installed"
+            return "installed" in proc.stdout.splitlines()
         if "no packages found matching" in (proc.stderr + proc.stdout).lower():
             return False
         raise RuntimeError((proc.stderr or proc.stdout or "dpkg-query falló.").strip()[-1000:])

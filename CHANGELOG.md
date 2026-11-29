@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.6.9
+
+- Apps recomendadas incorpora Firefox, Cajas de GNOME, VirtualBox y Bazaar con sus iconos.
+
 ## 1.6.8
 
 - El gestor de software muestra el progreso real de APT durante instalaciones y cambios, y confirma al terminar las operaciones y las colas.
