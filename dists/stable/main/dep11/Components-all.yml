@@ -156,14 +156,13 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 1.6.13
+- version: 1.6.14
   type: stable
   unix-timestamp: 1795996800
   description:
     C: >-
-      <ul><li>Se corrige la migración del canal de AyusOS 1.4 con el llavero 2.0, cuyo archivo oficial de fuentes venía con
-      permisos 664. La integración valida el canal, normaliza esos permisos a 644 y migra a v3 para detectar AyusOS 1.5.1.
-      No se aceptan repositorios personalizados ni archivos modificables por cualquier usuario.</li></ul>
+      <ul><li>Apps recomendadas incorpora Cámara de GNOME, Kamoso, Baobab e Impression con sus iconos.</li><li>El Centro de
+      Control de AyusOS incluye los fondos Pliegues claro y oscuro y los registra como pareja en GNOME.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none
