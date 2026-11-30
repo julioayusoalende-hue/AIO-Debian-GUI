@@ -156,14 +156,15 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 1.6.16
+- version: 1.6.17
   type: stable
   unix-timestamp: 1795996800
   description:
     C: >-
-      <ul><li>La copia cifrada del navegador incluye las transacciones confirmadas que siguen en el WAL de SQLite. Al restaurar
-      se conserva una copia cifrada del estado anterior.</li><li>Se retiran los dos botones de exportación de Chrome de la
-      pestaña Backup.</li></ul>
+      <ul><li>Inicio permite editar el nombre de las entradas de GRUB y recuperar su nombre original. Los nombres se guardan
+      por identificador estable y se validan antes de sustituir la configuración, con copia anterior y reversión si falla
+      la regeneración.</li><li>Se reaplican los nombres después de las actualizaciones habituales de paquetes y kernels, y
+      al actualizar GRUB desde la consola de AiO. Se conserva la selección de arranque al renombrar títulos usados como referencia.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none
