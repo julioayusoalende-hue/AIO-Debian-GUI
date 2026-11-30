@@ -17,7 +17,7 @@ KNOWN_URIS = {REPOSITORY + prefix + channel + "/"
               for channel in ("apt-stable", "apt-stable-v2", "apt-stable-v3")}
 
 
-def checked(path, required=True):
+def checked(path, required=True, legacy=False):
     if any(item.is_symlink() for item in (path, *path.parents)):
         raise ValueError("La migración no sigue enlaces simbólicos.")
     if not path.exists():
@@ -25,9 +25,14 @@ def checked(path, required=True):
             raise ValueError("Falta un archivo del canal oficial de AyusOS.")
         return False
     info = path.stat()
+    # Archive-keyring 2.0 shipped the official source with mode 0664.
+    # Accept only that historical mode with the installer's owner AND group;
+    # repair it after validating the entire official source and all inputs.
+    historical_mode = (legacy and stat.S_IMODE(info.st_mode) == 0o664
+                       and info.st_gid == os.getegid())
     if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
-            or info.st_mode & 0o022 or info.st_size > 1024 * 1024):
-        raise ValueError("Permisos o tamaño no válidos en el canal de AyusOS.")
+            or (info.st_mode & 0o022 and not historical_mode) or info.st_size > 1024 * 1024):
+        raise ValueError(f"Permisos o tamaño no válidos en el canal de AyusOS: {path}")
     return True
 
 
@@ -53,10 +58,10 @@ def preserve(path, contents):
 
 def migrate(root=Path("/")):
     identity = root / "etc/ayusos-release"
-    if not checked(identity, required=False) or 'NAME="AyusOS Linux"' not in identity.read_text():
+    if not checked(identity, required=False, legacy=True) or 'NAME="AyusOS Linux"' not in identity.read_text():
         return False
     source = root / "etc/apt/sources.list.d/ayusos.sources"
-    if not checked(source, required=False):
+    if not checked(source, required=False, legacy=True):
         return False
     previous = source.read_bytes()
     fields = {}
@@ -75,11 +80,14 @@ def migrate(root=Path("/")):
         raise ValueError("El canal personalizado no se migra automáticamente.")
     path = root / KEYRING.lstrip("/")
     new_path = root / NEW_KEY.lstrip("/")
-    checked(path)
+    checked(path, legacy=True)
     checked(new_path)
     old_key, new_key = path.read_bytes(), new_path.read_bytes()
     if not old_key or not new_key:
         raise ValueError("El llavero de AyusOS está vacío.")
+    for legacy_path in (identity, source, path):
+        if stat.S_IMODE(legacy_path.stat().st_mode) == 0o664:
+            os.chmod(legacy_path, 0o644, follow_symlinks=False)
     # Concatenating exported OpenPGP public keys retains the former trust keys.
     # Never import or export private keys on the user's computer.
     if new_key not in old_key:

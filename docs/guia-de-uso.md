@@ -86,7 +86,7 @@ Antes de restaurar, AiO crea una copia cifrada del estado anterior en la carpeta
 
 ## Recuperación del canal de actualizaciones de AyusOS
 
-AiO y AyusOS Control Centre **1.6.12** instalan la clave pública renovada de AyusOS desde el repositorio APT firmado de AiO. Al configurar el paquete, la integración añade esa clave al llavero existente y migra los canales oficiales `apt-stable` y `apt-stable-v2` a **apt-stable-v3**. No se desactiva la validación de firmas. Se mantiene la ruta del llavero que exige el actualizador instalado y se conservan las claves anteriores.
+AiO y AyusOS Control Centre **1.6.13** instalan la clave pública renovada de AyusOS desde el repositorio APT firmado de AiO. Al configurar el paquete, la integración añade esa clave al llavero existente y migra los canales oficiales `apt-stable` y `apt-stable-v2` a **apt-stable-v3**. No se desactiva la validación de firmas. Se mantiene la ruta del llavero que exige el actualizador instalado y se conservan las claves anteriores.
 
 1. Actualiza primero **AiO y AyusOS Control Centre a 1.6.12 o posterior** mediante el canal estable de AiO.
 2. Cierra y vuelve a abrir el Centro de Control de AyusOS.
@@ -94,3 +94,5 @@ AiO y AyusOS Control Centre **1.6.12** instalan la clave pública renovada de Ay
 4. Instala **AyusOS 1.5.1** desde el actualizador. Incluye los accesos «Actualización de paquetes» y «Gestor de software», con sus iconos, y conserva la instantánea previa de Timeshift del proceso habitual.
 
 La migración guarda el canal y el llavero anteriores con el sufijo `.pre-v3` y no reescribe automáticamente repositorios personalizados, enlaces simbólicos ni configuraciones que omiten la verificación de firmas. La clave privada no se distribuye en los paquetes ni se instala en los equipos de los usuarios.
+
+La versión 1.6.13 también reconoce los permisos 664 que tenía el archivo oficial de fuentes en el llavero 2.0 y los normaliza a 644 antes de migrar. Se conservan las comprobaciones de propietario, grupo y contenido oficial; los archivos modificables por cualquier usuario y los canales personalizados no se migran.

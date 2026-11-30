@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -43,6 +45,40 @@ class ArchiveMigrationTests(unittest.TestCase):
     def test_v2_official_channel_also_migrates(self):
         self.source.write_text(self.old_source.replace("apt-stable/", "apt-stable-v2/"))
         self.assertTrue(archive.migrate(self.root))
+
+    def test_v2_packaged_group_write_permissions_are_repaired(self):
+        self.source.write_text(self.old_source.replace("apt-stable/", "apt-stable-v2/"))
+        identity = self.root / "etc/ayusos-release"
+        for path in (identity, self.source, self.keyring):
+            path.chmod(0o664)
+        self.assertTrue(archive.migrate(self.root))
+        for path in (identity, self.source, self.keyring):
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
+        self.assertIn(archive.NEW_URI, self.source.read_text())
+        self.assertIn(b"original-public-key", self.keyring.read_bytes())
+
+    def test_custom_group_writable_source_is_not_chmodded(self):
+        self.source.write_text(self.old_source.replace(archive.REPOSITORY, "https://example.org/"))
+        self.source.chmod(0o664)
+        with self.assertRaises(ValueError):
+            archive.migrate(self.root)
+        self.assertEqual(stat.S_IMODE(self.source.stat().st_mode), 0o664)
+
+    def test_world_writable_and_foreign_group_sources_remain_rejected(self):
+        self.source.chmod(0o666)
+        with self.assertRaises(ValueError):
+            archive.migrate(self.root)
+        self.source.chmod(0o664)
+        with patch.object(archive.os, "getegid", return_value=os.getegid() + 1), self.assertRaises(ValueError):
+            archive.migrate(self.root)
+        self.assertEqual(self.keyring.read_bytes(), b"original-public-key")
+
+    def test_bundled_new_key_is_never_treated_as_legacy(self):
+        self.source.chmod(0o664)
+        self.public.chmod(0o664)
+        with self.assertRaises(ValueError):
+            archive.migrate(self.root)
+        self.assertEqual(stat.S_IMODE(self.source.stat().st_mode), 0o664)
 
     def test_plain_debian_has_no_changes(self):
         (self.root / "etc/ayusos-release").unlink()
