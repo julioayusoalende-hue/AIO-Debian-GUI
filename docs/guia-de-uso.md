@@ -67,3 +67,19 @@ Cuando AiO detecta el paquete `gnome-shell`, el grupo **Aplicaciones y repositor
 - Tiling Shell.
 
 AiO consulta `extensions.gnome.org` para comprobar que existe una versión compatible con el GNOME Shell instalado y llama a la API oficial `org.gnome.Shell.Extensions.InstallRemoteExtension`. GNOME Shell muestra un diálogo de confirmación, descarga la extensión, la instala, la carga y la activa sin reiniciar sesión. En escritorios distintos de GNOME estas tareas no se muestran.
+
+## Copias del navegador web
+
+En **Backup → Navegador web**, usa **Copiar datos del navegador** o **Restaurar datos del navegador**. Selecciona el perfil y los datos: marcadores, contraseñas o ambos. Se detectan los perfiles habituales de Chrome, Chromium, Brave y Firefox, incluidos sus directorios de Snap y Flatpak cuando sean accesibles desde AiO.
+
+Cierra por completo el navegador, incluidas sus tareas en segundo plano, y mantenlo cerrado durante toda la operación. La restauración **sustituye los datos seleccionados** del perfil de destino, sin combinarlos con los actuales. Para recuperar una copia en una instalación nueva, abre el navegador una vez, ciérralo y selecciona el perfil que haya creado.
+
+Las copias son archivos **GPG cifrados con AES-256**, protegidos con la contraseña que indiques (mínimo ocho caracteres; se recomienda una frase larga). Requieren `gnupg`. Guárdala: AiO no puede recuperar una contraseña de copia olvidada. Los archivos tienen permisos privados para tu usuario. No se guardan cookies, sesiones abiertas ni el llavero completo.
+
+**Chrome, Chromium y Brave:** cuando seleccionas contraseñas, AiO incluye también la clave de cifrado del navegador obtenida mediante **Secret Service**. Desbloquea el llavero de la sesión antes de empezar. Al restaurar, se instala solo esa clave en el llavero predeterminado del usuario de destino; las credenciales de Wi-Fi y de otras aplicaciones no se sustituyen. Esto permite trasladar las contraseñas entre sesiones compatibles de Linux sin copiar todo el llavero. No se admite KWallet si no proporciona la interfaz Secret Service, ni claves inaccesibles a través de esta interfaz. En esos casos la operación de contraseñas se detiene con un aviso y puedes copiar o restaurar solo los marcadores.
+
+La clave del navegador puede ser compartida por varios perfiles. Si cambiarla perjudicaría a otro perfil detectado con datos de contraseñas, AiO impide la operación: usa una instalación sin otros perfiles o restaura únicamente marcadores. La copia no convierte contraseñas entre navegadores; el navegador de origen y el de destino deben coincidir. Utiliza versiones compatibles, preferiblemente la misma versión o una más reciente en el destino.
+
+**Firefox:** se conservan conjuntamente las contraseñas y su archivo de claves. Si usabas una contraseña principal de Firefox, sigue siendo necesaria después de restaurar. La copia de marcadores de Firefox incluye su historial, porque se almacenan en la misma base de datos.
+
+Antes de restaurar, AiO crea una copia cifrada del estado anterior en la carpeta `recuperacion-navegador`, junto al archivo elegido, usando la misma contraseña de la operación. Puedes recuperarla desde **Restaurar datos del navegador**. Si una escritura falla, la app intenta reponer automáticamente los archivos y la clave anteriores y comunica si es necesaria una recuperación manual. Conserva esta copia hasta comprobar los datos en el navegador.

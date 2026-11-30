@@ -575,6 +575,7 @@ instalar_aplicacion_recomendada() {
         audacity) paquete=audacity ;;
         btop) paquete=btop ;;
         celluloid) paquete=celluloid ;;
+        chromium) paquete=chromium ;;
         deluge) paquete=deluge ;;
         firefox) paquete=firefox-esr ;;
         flameshot) paquete=flameshot ;;
@@ -2564,7 +2565,7 @@ main() {
             exit $?
             ;;
         --recommended-install)
-            [ "$#" -eq 2 ] || { err "Uso: $0 [--lang LOCALE] --recommended-install audacity|btop|celluloid|deluge|firefox|flameshot|ghostty|gimp|gnome-boxes|gparted|handbrake|hplip-gui|htop|kdenlive|kitty|qbittorrent|retroarch|vlc"; exit 2; }
+            [ "$#" -eq 2 ] || { err "Uso: $0 [--lang LOCALE] --recommended-install audacity|btop|celluloid|chromium|deluge|firefox|flameshot|ghostty|gimp|gnome-boxes|gparted|handbrake|hplip-gui|htop|kdenlive|kitty|qbittorrent|retroarch|vlc"; exit 2; }
             instalar_aplicacion_recomendada "$2"
             exit $?
             ;;

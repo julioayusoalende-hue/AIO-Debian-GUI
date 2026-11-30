@@ -2,6 +2,11 @@
 
 ## 1.6.11
 
+- AyusOS puede abrir el mantenimiento estándar desde «Actualización de paquetes» y consultar un resumen final con operaciones completadas, fallidas y no ejecutadas. «Gestor de software» abre directamente la gestión de aplicaciones.
+
+- Apps recomendadas incluye Chromium con su icono, instalación APT en Debian y alternativa Flatpak.
+
+- Backup incorpora «Navegador web»: copias cifradas y restauración de marcadores y contraseñas por perfil. Chrome y Chromium conservan su clave de Secret Service sin copiar el llavero completo; se protege a los demás perfiles y se guarda una copia anterior antes de restaurar.
 - En AyusOS, la cabecera conserva la marca y versión de la aplicación y omite la línea con el nombre y versión del sistema. Debian y Ubuntu mantienen su identificación.
 - La consola incorpora sudo update-grub y siete comandos de diagnóstico, almacenamiento, paquetes y red, preparados para revisar y ejecutar con Enter.
 - El menú de comandos permite desplazarse para acceder a todas las opciones en pantallas pequeñas.

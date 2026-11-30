@@ -505,6 +505,7 @@ for language in ('es', 'en', 'fr', 'zh'):
     assert set(w.backup_buttons) == {
         'timeshift', 'deja-dup', 'backup', 'restore', 'folder',
         'desktop-backup', 'desktop-restore',
+        'browser-backup', 'browser-restore',
     }
     assert w.backup_buttons['backup'].get_label() == app.traducir('Copiar repositorios APT')
     assert w.backup_buttons['restore'].get_label() == app.traducir('Restaurar repositorios APT')
@@ -526,14 +527,14 @@ for language in ('es', 'en', 'fr', 'zh'):
     settle()
     assert w.get_size()[0] <= 601, (language, w.get_size())
     assert all(button.get_mapped() for button in w.recommended_buttons.values())
-    assert len(w.recommended_grid.get_children()) == 34
+    assert len(w.recommended_grid.get_children()) == 35
     first = w.recommended_grid.get_child_at_index(0)
     second = w.recommended_grid.get_child_at_index(1)
     assert first.get_allocation().x == second.get_allocation().x
     esperar_disposicion(w, 1160)
     assert first.get_allocation().y == second.get_allocation().y
     assert first.get_allocation().x < second.get_allocation().x
-    expected_names = ['Audacity', 'Bazaar', 'Bitwarden', 'Brave', 'btop', 'Celluloid', 'Cajas de GNOME', 'Deluge', 'Feishin', 'Firefox', 'Flameshot', 'Gear Lever', 'Ghostty', 'GIMP',
+    expected_names = ['Audacity', 'Bazaar', 'Bitwarden', 'Brave', 'btop', 'Celluloid', 'Cajas de GNOME', 'Chromium', 'Deluge', 'Feishin', 'Firefox', 'Flameshot', 'Gear Lever', 'Ghostty', 'GIMP',
                       'Google Chrome', 'GParted', 'Gradia', 'HandBrake', 'Heroic Games Launcher', 'HPLIP (HP Toolbox)', 'htop', 'Kdenlive', 'Kitty', 'ONLYOFFICE Desktop Editors', 'Plex', 'qBittorrent', 'RetroArch', 'Spotify', 'Steam', 'Switcheroo', 'Video Downloader', 'VirtualBox', 'VLC', 'Zoom Workplace']
     assert [item['name'] for item in app.APPS_RECOMENDADAS] == expected_names
     for index, name in enumerate(expected_names):
@@ -567,6 +568,7 @@ for language in ('es', 'en', 'fr', 'zh'):
     }
     if w.distribucion == 'debian':
         expected_deb.add(('firefox', 'deb'))
+        expected_deb.add(('chromium', 'deb'))
     assert {key for key in w.recommended_buttons if key[1] == 'deb'} == expected_deb
     assert ('virtualbox', 'deb-download') in w.recommended_buttons
     assert ('feishin', 'flatpak') in w.recommended_buttons
@@ -584,6 +586,7 @@ for language in ('es', 'en', 'fr', 'zh'):
         ('audacity', 'org.audacityteam.Audacity'),
         ('bazaar', 'io.github.kolunmi.Bazaar'),
         ('bitwarden', 'com.bitwarden.desktop'),
+        ('chromium', 'org.chromium.Chromium'),
         ('firefox', 'org.mozilla.firefox'),
         ('gnome-boxes', 'org.gnome.Boxes'),
         ('flameshot', 'org.flameshot.Flameshot'),
