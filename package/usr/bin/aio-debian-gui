@@ -86,7 +86,7 @@ NOTAS_VERSION = os.path.normpath(
 )
 
 # Versión embebida en tiempo de compilación (inyectada por build-deb.sh)
-AIO_DEBIAN_GUI_VERSION = "1.6.16"
+AIO_DEBIAN_GUI_VERSION = "1.6.17"
 
 RECOMMENDED_ICON_DIR = os.path.normpath(
     os.path.join(os.path.dirname(__file__), "../share/aio-debian-gui/recommended-icons")
@@ -2591,7 +2591,8 @@ class VentanaPrincipal(Gtk.Window):
             self.terminal_buttons[clave] = agregar_comando(texto, callback, clave)
 
         self.terminal_buttons["update-grub"] = agregar_comando(
-            "sudo update-grub", self._insertar_comando_terminal, "sudo update-grub")
+            "sudo update-grub", self._insertar_comando_terminal,
+            "sudo update-grub && sudo /usr/lib/aio-debian-gui/aio-grub-refresh-names")
 
         for categoria, lista in (
             ("Diagnóstico", ("systemctl --failed", "journalctl -b -p err --no-pager")),
@@ -2876,6 +2877,9 @@ class VentanaPrincipal(Gtk.Window):
         actualizar = Gtk.Button(label=traducir("Actualizar GRUB"))
         actualizar.connect("clicked", self._accion_grub, "regenerate")
         self.grub_acciones.pack_start(actualizar, False, False, 0)
+        nombres = Gtk.Button(label=traducir("Editar nombres de entradas"))
+        nombres.connect("clicked", self._editar_nombres_grub)
+        self.grub_acciones.pack_start(nombres, False, False, 0)
         self.grub_restaurar = Gtk.Button(label=traducir("Restaurar ajustes del sistema"))
         self.grub_restaurar.set_sensitive(False)
         self.grub_restaurar.connect("clicked", self._accion_grub, "restore")
@@ -2883,6 +2887,7 @@ class VentanaPrincipal(Gtk.Window):
         for boton, icono in ((cargar, "view-refresh-symbolic"),
                              (aplicar, "document-save-symbolic"),
                              (actualizar, "view-refresh-symbolic"),
+                             (nombres, "document-edit-symbolic"),
                              (self.grub_restaurar, "document-revert-symbolic")):
             boton.set_image(Gtk.Image.new_from_icon_name(icono, Gtk.IconSize.BUTTON))
             boton.set_always_show_image(True)
@@ -2890,6 +2895,60 @@ class VentanaPrincipal(Gtk.Window):
         pagina.pack_start(self.grub_mensaje, False, False, 0)
         self.grub_pagina = pagina
         return pagina
+
+    def _editar_nombres_grub(self, _boton):
+        if self.grub_estado is None or self.grub_action_in_progress or not self.grub_pagina.get_sensitive():
+            return
+        entradas = self.grub_estado.get("entries", [])
+        if not entradas:
+            return
+        dialogo = Gtk.Dialog(title=traducir("Editar nombres de entradas"), transient_for=self, modal=True)
+        dialogo.add_button(traducir("Cancelar"), Gtk.ResponseType.CANCEL)
+        dialogo.add_button(traducir("Nombre original"), Gtk.ResponseType.REJECT)
+        dialogo.add_button(traducir("Guardar nombre"), Gtk.ResponseType.OK)
+        dialogo.set_default_response(Gtk.ResponseType.CANCEL)
+        caja = dialogo.get_content_area()
+        caja.set_border_width(12)
+        caja.set_spacing(10)
+        caja.pack_start(etiqueta("Entrada de GRUB"), False, False, 0)
+        selector = Gtk.ComboBoxText()
+        for entrada in entradas:
+            selector.append(entrada["id"], entrada["title"])
+        caja.pack_start(selector, False, False, 0)
+        caja.pack_start(etiqueta("Nombre que aparecerá al arrancar"), False, False, 0)
+        nombre = Gtk.Entry(max_length=120)
+        caja.pack_start(nombre, False, False, 0)
+        ayuda = etiqueta("Se regenerará GRUB y se guardará una copia de la configuración anterior.")
+        ayuda.set_max_width_chars(55)
+        caja.pack_start(ayuda, False, False, 0)
+        error = etiqueta("")
+        caja.pack_start(error, False, False, 0)
+
+        def seleccionar(_combo):
+            entrada = next(item for item in entradas if item["id"] == selector.get_active_id())
+            nombre.set_text(self.grub_estado.get("names", {}).get(entrada["id"],
+                            entrada.get("name", entrada["title"].rsplit(" › ", 1)[-1])))
+
+        selector.connect("changed", seleccionar)
+        selector.set_active(0)
+        dialogo.show_all()
+        while True:
+            respuesta = dialogo.run()
+            if respuesta not in (Gtk.ResponseType.OK, Gtk.ResponseType.REJECT):
+                dialogo.destroy()
+                return
+            valor = nombre.get_text().strip() if respuesta == Gtk.ResponseType.OK else ""
+            if respuesta == Gtk.ResponseType.REJECT or (valor and all(ord(c) >= 32 and not 127 <= ord(c) < 160 for c in valor)):
+                break
+            error.set_text(traducir("Escribe un nombre de hasta 120 caracteres sin saltos de línea."))
+        identificador = selector.get_active_id()
+        dialogo.destroy()
+        argumentos = ["rename", json.dumps({"revision": self.grub_estado["revision"],
+                                           "id": identificador, "name": valor})]
+        self.grub_action_in_progress = True
+        self.grub_mensaje.set_text(traducir("Regenerando GRUB…"))
+        self._actualizar_sensibilidad()
+        threading.Thread(target=self._procesar_grub, args=(argumentos,), daemon=True).start()
 
     def _accion_grub(self, _boton, accion):
         if not self.grub_pagina.get_sensitive() or (accion != "status" and self.grub_estado is None):
@@ -3053,7 +3112,7 @@ class VentanaPrincipal(Gtk.Window):
         self.grub_acciones.set_sensitive(True)
         self.grub_restaurar.set_sensitive(bool(ajustes))
         mensaje = ("GRUB actualizado. Los cambios se aplicarán en el próximo arranque."
-                   if accion == "regenerate" else
+                   if accion in ("regenerate", "rename") else
                    "Los cambios se aplicarán en el próximo arranque." if accion == "apply"
                    else "Ajustes de GRUB cargados.")
         if estado.get("overridden"):

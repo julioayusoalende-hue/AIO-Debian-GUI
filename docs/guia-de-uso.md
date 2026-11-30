@@ -96,3 +96,11 @@ AiO y AyusOS Control Centre **1.6.13** instalan la clave pública renovada de Ay
 La migración guarda el canal y el llavero anteriores con el sufijo `.pre-v3` y no reescribe automáticamente repositorios personalizados, enlaces simbólicos ni configuraciones que omiten la verificación de firmas. La clave privada no se distribuye en los paquetes ni se instala en los equipos de los usuarios.
 
 La versión 1.6.13 también reconoce los permisos 664 que tenía el archivo oficial de fuentes en el llavero 2.0 y los normaliza a 644 antes de migrar. Se conservan las comprobaciones de propietario, grupo y contenido oficial; los archivos modificables por cualquier usuario y los canales personalizados no se migran.
+
+## Nombres personalizados en el menú de GRUB
+
+En **Inicio**, pulsa **Cargar ajustes de GRUB → Editar nombres de entradas**. Selecciona la entrada y escribe el nombre que quieras ver al arrancar (hasta 120 caracteres). **Guardar nombre** solicita autorización, regenera el menú y valida su sintaxis antes de sustituir la configuración activa. **Nombre original** elimina el nombre personalizado de esa entrada y vuelve a generar el título del sistema.
+
+Los nombres se vinculan al identificador de cada entrada, incluidas las de los submenús, y se guardan separados de los parámetros de arranque. Se conservan al aplicar ajustes o actualizar GRUB desde AiO. La app también los reaplica después de las actualizaciones habituales de paquetes y kernels, y desde el acceso `sudo update-grub` de su consola. Si se ejecuta `update-grub` directamente desde otra terminal, usa después **Inicio → Actualizar GRUB** para recuperarlos.
+
+Antes de sustituir el menú se valida con `grub-script-check` y se conserva la configuración anterior en `grub.cfg.aio-backup`. Si la regeneración falla, el menú activo y los nombres guardados anteriormente se conservan. Se muestran las entradas que tienen un identificador estable; no se cambian sus instrucciones de carga del sistema operativo.

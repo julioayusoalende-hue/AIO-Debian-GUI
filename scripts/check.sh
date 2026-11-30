@@ -86,6 +86,7 @@ if python3 -c 'import gi; gi.require_version("Gtk", "3.0")' >/dev/null 2>&1; the
     python3 scripts/test-scheduler-ui.py && bien "interfaz de programación" || fallo "pruebas GTK de programación"
     python3 scripts/test-browser-backup-ui.py && bien "interfaz de copias del navegador" || fallo "pruebas GTK de copias del navegador"
     python3 scripts/test-maintenance-shortcut-ui.py && bien "acceso de mantenimiento y resumen" || fallo "pruebas GTK del acceso de mantenimiento"
+    python3 scripts/test-grub-names-ui.py && bien "edición de nombres de GRUB" || fallo "pruebas GTK de nombres de GRUB"
 else
     echo "- PyGObject no instalado: se omiten las pruebas de preferencias"
 fi

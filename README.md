@@ -70,10 +70,10 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 | **Terminal** | Usar Bash, consultar la salida de mantenimiento, copiar y pegar, y aplicar o restaurar el diseño incluido de Fastfetch. |
 | **Preferencias** | Elegir español, inglés, francés o chino, apariencia clara u oscura y una interfaz simple. |
 
-### Lo nuevo en la 1.6.16
+### Lo nuevo en la 1.6.17
 
-- La copia cifrada del navegador incluye las transacciones confirmadas que siguen en el WAL de SQLite. Al restaurar se conserva una copia cifrada del estado anterior.
-- Se retiran los dos botones de exportación de Chrome de la pestaña Backup.
+- Inicio permite personalizar los nombres de las entradas de GRUB y volver al nombre original.
+- Los cambios se validan antes de guardar el menú, conservan una copia anterior y se reaplican en las actualizaciones habituales de paquetes y kernels.
 
 [Consultar el historial completo →](CHANGELOG.md)
 
@@ -81,7 +81,7 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ### Versión estable
 
-**Recomendada para el uso habitual.** La última estable publicada es **1.6.16**, disponible como paquete **DEB**, junto con `SHA256SUMS`.
+**Recomendada para el uso habitual.** La última estable publicada es **1.6.17**, disponible como paquete **DEB**, junto con `SHA256SUMS`.
 
 **[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/latest)**
 
@@ -105,10 +105,10 @@ Abre la [última release estable](https://github.com/julioayusoalende-hue/AIO-De
 
 ### 2. Instala el paquete
 
-Para la versión 1.6.16:
+Para la versión 1.6.17:
 
 ```bash
-sudo apt install ./aio-debian-gui_1.6.16_all.deb
+sudo apt install ./aio-debian-gui_1.6.17_all.deb
 ```
 
 APT instala las dependencias y el paquete configura el repositorio firmado del proyecto para futuras actualizaciones.

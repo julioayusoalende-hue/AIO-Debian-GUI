@@ -18,6 +18,7 @@ from pathlib import Path
 DROP_IN = "zz-aio-debian-gui.cfg"
 LEGACY_DROP_IN = "99-zz-aio-debian-gui.cfg"
 HEADER = "# Managed by AiO Debian GUI\n"
+NAMES_FILE = "zz-aio-entry-names.json"
 FIELDS = ("GRUB_DEFAULT", "GRUB_TIMEOUT", "GRUB_TIMEOUT_STYLE", "GRUB_DISABLE_OS_PROBER")
 OS_PROBER = Path("/usr/bin/os-prober")
 ENTRY_ID = re.compile(r"[A-Za-z0-9_.:+-]+")
@@ -43,11 +44,11 @@ def comando_host(*argumentos):
     return list(argumentos)
 
 
-def menu_entries(config):
+def menu_entries(config, with_lines=False):
     entries = []
     submenus = []
     positions = {}
-    for line in config.splitlines():
+    for line_number, line in enumerate(config.splitlines()):
         start = line.lstrip()
         indent = len(line) - len(start)
         if start.rstrip() == "}" and submenus and submenus[-1][0] == indent:
@@ -78,9 +79,100 @@ def menu_entries(config):
             entries.append({
                 "id": ">".join([item[1] for item in submenus] + [identifier]),
                 "title": " › ".join([item[2] for item in submenus] + [title]),
+                "name": title,
                 "index": ">".join(map(str, index)),
             })
+            if with_lines:
+                entries[-1]["line"] = line_number
     return entries
+
+
+def validate_names(names):
+    if not isinstance(names, dict) or len(names) > 256:
+        raise ValueError("Invalid GRUB entry names.")
+    for identifier, name in names.items():
+        if (not isinstance(identifier, str) or len(identifier) > 1024
+                or not all(ENTRY_ID.fullmatch(part) for part in identifier.split(">"))
+                or not isinstance(name, str) or not name.strip() or len(name) > 120
+                or any(ord(char) < 32 or 127 <= ord(char) < 160 or 0xd800 <= ord(char) <= 0xdfff for char in name)):
+            raise ValueError("Invalid GRUB entry name (maximum 120 characters, no control characters).")
+    return names
+
+
+def read_names(path):
+    if not path.exists() and not path.is_symlink():
+        return "", {}
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+            or info.st_mode & 0o022 or info.st_size > 65536):
+        raise ValueError("Invalid ownership, permissions or size of GRUB entry names.")
+    previous = path.read_text(encoding="utf-8")
+    meta = json.loads(previous)
+    if not isinstance(meta, dict) or meta.keys() != {"format", "names"} or meta["format"] != 1:
+        raise ValueError("Invalid GRUB entry names file.")
+    return previous, validate_names(meta["names"])
+
+
+def rename_entries(config, names):
+    """Change only the first shell word after menuentry, preserving all boot code."""
+    validate_names(names)
+    lines = config.splitlines(keepends=True)
+    entries = menu_entries(config, with_lines=True)
+    references = {}
+    for entry in entries:
+        if entry["id"] not in names:
+            continue
+        line = lines[entry["line"]]
+        match = re.match(r"\s*menuentry\s+", line)
+        start = end = match.end()
+        quote, escaped = None, False
+        for end in range(start, len(line)):
+            char = line[end]
+            if escaped:
+                escaped = False
+            elif char == "\\" and quote != "'":
+                escaped = True
+            elif quote:
+                if char == quote:
+                    quote = None
+            elif char in ("'", '"'):
+                quote = char
+            elif char.isspace():
+                break
+        else:
+            raise ValueError("Could not locate the GRUB entry title.")
+        if quote or escaped:
+            raise ValueError("Invalid GRUB entry title.")
+        title = "'" + names[entry["id"]].replace("'", "'\\''") + "'"
+        lines[entry["line"]] = line[:start] + title + line[end:]
+        for reference in (entry["title"], entry["title"].replace(" › ", ">")):
+            if (reference.strip() and not re.fullmatch(r"[0-9]+(?:>[0-9]+)*", reference)
+                    and reference not in {item["id"] for item in entries}
+                    and sum(item["title"].replace(" › ", ">") == reference.replace(" › ", ">") for item in entries) == 1):
+                references[reference] = entry["id"]
+    # A default expressed by title must keep pointing to the same entry.
+    # Positional and ID defaults stay unchanged; saved/next selections retain
+    # their dynamic behavior, including titles stored before the first rename.
+    output = []
+    for line in lines:
+        assignment = re.match(r"(\s*set default=)(.*?)(\r?\n)?$", line)
+        if assignment:
+            try:
+                tokens = shlex.split(assignment[2])
+            except ValueError:
+                tokens = []
+            if len(tokens) == 1 and tokens[0] in references:
+                line = assignment[1] + "'" + references[tokens[0]] + "'" + (assignment[3] or "")
+            for variable in ("saved_entry", "next_entry"):
+                marker = "# AiO entry names: " + variable
+                if tokens == ["${" + variable + "}"] and marker not in config and references:
+                    output.append(marker + "\n")
+                    for title, identifier in references.items():
+                        literal = "'" + title.replace("'", "'\\''") + "'"
+                        output.append('if [ "${' + variable + '}" = ' + literal + " ]; then\n"
+                                      "  set " + variable + "='" + identifier + "'\nfi\n")
+        output.append(line)
+    return "".join(output)
 
 
 def effective_settings(config, entries, environment):
@@ -215,11 +307,42 @@ def manage(defaults, config, regenerate, action, request=None):
     legacy = directory / LEGACY_DROP_IN
     migrating = not path.exists() and (legacy.exists() or legacy.is_symlink())
     previous, values = current_settings(legacy if migrating else path)
-    revision = hashlib.sha256(previous.encode()).hexdigest()
+    names_path = directory / NAMES_FILE
+    previous_names, names = read_names(names_path)
+    revision = hashlib.sha256((previous + "\0" + previous_names).encode()).hexdigest()
     generated = config.read_text(errors="replace")
     entries = menu_entries(generated)
     if action == "regenerate":
-        regenerate(config, values.get("GRUB_DEFAULT"))
+        regenerate(config, values.get("GRUB_DEFAULT"), names)
+        return manage(defaults, config, regenerate, "status")
+    if action == "reapply":
+        if names:
+            regenerate(config, values.get("GRUB_DEFAULT"), names, refresh=False)
+        return None
+    if action == "rename":
+        if (not isinstance(request, dict) or request.keys() != {"revision", "id", "name"}
+                or request["revision"] != revision
+                or request["id"] not in {entry["id"] for entry in entries}
+                or not isinstance(request["name"], str)):
+            raise ValueError("Invalid or outdated GRUB rename request. Reload the entries.")
+        updated = dict(names)
+        if request["name"]:
+            updated[request["id"]] = request["name"]
+        else:
+            updated.pop(request["id"], None)
+        validate_names(updated)
+        content = json.dumps({"format": 1, "names": updated}, ensure_ascii=False) + "\n" if updated else ""
+        if len(content.encode()) > 65536:
+            raise ValueError("Too many GRUB entry names.")
+        if updated != names:
+            directory.mkdir(mode=0o755, exist_ok=True)
+            write_fragment(names_path, content)
+            try:
+                regenerate(config, values.get("GRUB_DEFAULT"), updated)
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                write_fragment(names_path, previous_names)
+                detail = getattr(exc, "stderr", None) or str(exc)
+                raise ValueError(f"GRUB rename failed. Previous names and configuration preserved.\n{detail}") from exc
         return manage(defaults, config, regenerate, "status")
     if action == "apply":
         if not isinstance(request, dict) or request.keys() != {"revision", "settings"}:
@@ -234,7 +357,7 @@ def manage(defaults, config, regenerate, action, request=None):
                 directory.mkdir(mode=0o755, exist_ok=True)
             write_fragment(path, new_contents)
             try:
-                regenerate(config, requested.get("GRUB_DEFAULT"))
+                regenerate(config, requested.get("GRUB_DEFAULT"), names)
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 write_fragment(path, "" if migrating else previous)
                 detail = getattr(exc, "stderr", None) or str(exc)
@@ -251,7 +374,7 @@ def manage(defaults, config, regenerate, action, request=None):
         effective["GRUB_DISABLE_OS_PROBER"] = "true" if disabled else "false"
     ayusos_fallback = any(entry["id"].startswith("aio-ayusos-") for entry in entries)
     probed = OS_PROBER_SECTION.search(generated)
-    return {"entries": entries, "settings": values, "effective": effective,
+    return {"entries": entries, "names": names, "settings": values, "effective": effective,
             "revision": revision, "overridden": overridden, "legacy": migrating,
             "os_prober_has_entries": ayusos_fallback or bool(
                 probed and re.search(r"^\s*menuentry ", probed[1], re.MULTILINE)),
@@ -276,21 +399,24 @@ def backup_configuration(config, original):
             pending.unlink(missing_ok=True)
 
 
-def regenerate(config, required_entry):
+def regenerate(config, required_entry, names=None, refresh=True):
     # Generate and validate in the same filesystem before replacing grub.cfg.
     original = config.lstat()
     with tempfile.TemporaryDirectory(prefix=".aio-grub-", dir=config.parent,
                                      ignore_cleanup_errors=True) as tmp:
         candidate = Path(tmp) / "grub.cfg"
         try:
-            subprocess.run(
-                comando_host("/usr/sbin/grub-mkconfig", "-o", str(candidate)), stdin=subprocess.DEVNULL,
-                capture_output=True, text=True, errors="replace", check=True,
-                timeout=REGENERATE_TIMEOUT,
-            )
+            if refresh:
+                subprocess.run(
+                    comando_host("/usr/sbin/grub-mkconfig", "-o", str(candidate)), stdin=subprocess.DEVNULL,
+                    capture_output=True, text=True, errors="replace", check=True,
+                    timeout=REGENERATE_TIMEOUT,
+                )
+            else:
+                candidate.write_bytes(config.read_bytes())
         except subprocess.TimeoutExpired as exc:
             raise ValueError("GRUB regeneration timed out. Previous configuration preserved.") from exc
-        generated = candidate.read_text(errors="replace")
+        generated = candidate.read_text(encoding="utf-8", errors="surrogateescape")
         if not generated.strip():
             raise ValueError("GRUB produced an empty configuration.")
         entries = menu_entries(generated)
@@ -298,6 +424,11 @@ def regenerate(config, required_entry):
             raise ValueError("GRUB produced no bootable menu entries.")
         if required_entry and required_entry not in {entry["id"] for entry in entries}:
             raise ValueError("The selected entry is missing from the new GRUB menu.")
+        renamed = rename_entries(generated, names or {})
+        if not refresh and renamed == generated:
+            return
+        if renamed != generated:
+            candidate.write_text(renamed, encoding="utf-8", errors="surrogateescape")
         try:
             subprocess.run(
                 comando_host("/usr/bin/grub-script-check", str(candidate)), stdin=subprocess.DEVNULL,
@@ -331,6 +462,8 @@ def main():
     if os.geteuid() != 0:
         raise ValueError("Administrator authorization is required.")
     os.environ["PATH"] = "/usr/sbin:/usr/bin:/sbin:/bin"
+    if sys.argv[1:] == ["reapply"] and not Path("/etc/default/grub.d", NAMES_FILE).exists():
+        return
     # Verificar grub-mkconfig y grub-script-check en el host (o en flatpak extension)
     try:
         subprocess.run(
@@ -339,7 +472,7 @@ def main():
             timeout=5, check=True,
         )
     except (OSError, subprocess.SubprocessError):
-        raise ValueError("grub-mkconfig is not installed on host.")
+        raise ValueError("grub-mkconfig is not installed on host.") from None
     try:
         subprocess.run(
             comando_host("/usr/bin/grub-script-check", "--version"),
@@ -347,12 +480,12 @@ def main():
             timeout=5, check=True,
         )
     except (OSError, subprocess.SubprocessError):
-        raise ValueError("grub-script-check is not installed on host.")
+        raise ValueError("grub-script-check is not installed on host.") from None
     args = sys.argv[1:]
-    if args in (["status"], ["regenerate"]):
+    if args in (["status"], ["regenerate"], ["reapply"]):
         action, request = args[0], None
-    elif len(args) == 2 and args[0] == "apply" and len(args[1]) <= 8192:
-        action, request = "apply", json.loads(args[1])
+    elif len(args) == 2 and args[0] in ("apply", "rename") and len(args[1]) <= 8192:
+        action, request = args[0], json.loads(args[1])
     else:
         raise ValueError("Invalid GRUB operation.")
 
@@ -360,8 +493,9 @@ def main():
                    os.O_CREAT | os.O_NOFOLLOW | os.O_RDWR, 0o600)
     with os.fdopen(lock, "wb"):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        print(json.dumps(manage(Path("/etc/default/grub"), Path("/boot/grub/grub.cfg"),
-                                regenerate, action, request)))
+        result = manage(Path("/etc/default/grub"), Path("/boot/grub/grub.cfg"), regenerate, action, request)
+        if action != "reapply":
+            print(json.dumps(result))
 
 
 if __name__ == "__main__":

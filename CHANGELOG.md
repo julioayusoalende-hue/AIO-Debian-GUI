@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.6.17
+
+- Inicio permite editar el nombre de las entradas de GRUB y recuperar su nombre original. Los nombres se guardan por identificador estable y se validan antes de sustituir la configuración, con copia anterior y reversión si falla la regeneración.
+- Se reaplican los nombres después de las actualizaciones habituales de paquetes y kernels, y al actualizar GRUB desde la consola de AiO. Se conserva la selección de arranque al renombrar títulos usados como referencia.
+
 ## 1.6.16
 
 - La copia cifrada del navegador incluye las transacciones confirmadas que siguen en el WAL de SQLite. Al restaurar se conserva una copia cifrada del estado anterior.

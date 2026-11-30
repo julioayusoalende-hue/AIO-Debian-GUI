@@ -2686,3 +2686,20 @@ TRADUCCIONES['en']['Al comprobar se actualizan los índices APT con autorizació
 TRADUCCIONES['fr']['Al comprobar se actualizan los índices APT con autorización de administrador.'] = 'La vérification actualise les index APT avec une autorisation administrateur.'
 
 TRADUCCIONES['zh']['Al comprobar se actualizan los índices APT con autorización de administrador.'] = '检查时将通过管理员授权刷新 APT 索引。'
+
+GRUB_NAME_LABELS = [
+    ("Editar nombres de entradas", "Edit entry names", "Modifier les noms des entrées", "编辑启动项名称"),
+    ("Nombre original", "Original name", "Nom d’origine", "原始名称"),
+    ("Guardar nombre", "Save name", "Enregistrer le nom", "保存名称"),
+    ("Entrada de GRUB", "GRUB entry", "Entrée de GRUB", "GRUB 启动项"),
+    ("Nombre que aparecerá al arrancar", "Name shown at boot", "Nom affiché au démarrage", "启动时显示的名称"),
+    ("Se regenerará GRUB y se guardará una copia de la configuración anterior.",
+     "GRUB will be regenerated and the previous configuration will be backed up.",
+     "GRUB sera régénéré et la configuration précédente sera sauvegardée.", "将重新生成 GRUB，并备份原有配置。"),
+    ("Escribe un nombre de hasta 120 caracteres sin saltos de línea.",
+     "Enter a name of up to 120 characters without line breaks.",
+     "Saisissez un nom de 120 caractères maximum sans saut de ligne.", "请输入不超过 120 个字符且不含换行的名称。"),
+    ("Regenerando GRUB…", "Regenerating GRUB…", "Régénération de GRUB…", "正在重新生成 GRUB…"),
+]
+for language, column in (("en", 1), ("fr", 2), ("zh", 3)):
+    TRADUCCIONES[language].update({row[0]: row[column] for row in GRUB_NAME_LABELS})

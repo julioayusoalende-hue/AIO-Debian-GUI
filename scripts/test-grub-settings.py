@@ -3,6 +3,7 @@
 import importlib.machinery
 import importlib.util
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -45,6 +46,115 @@ class BootSettingsTests(unittest.TestCase):
     def manage(self, action, request=None):
         return grub.manage(self.defaults, self.config, self.regenerate, action, request)
 
+    def test_rename_and_reset_preserve_settings_and_ids(self):
+        original = self.config.read_text()
+        def generate(config, required, names):
+            config.write_text(grub.rename_entries(original, names))
+        self.regenerate.side_effect = generate
+        initial = self.manage("status")
+        identifier = initial["entries"][-1]["id"]
+        updated = self.manage("rename", {"revision": initial["revision"], "id": identifier, "name": "Windows · SSD trabajo"})
+        self.assertEqual(updated["names"], {identifier: "Windows · SSD trabajo"})
+        self.assertEqual(updated["entries"][-1]["name"], "Windows · SSD trabajo")
+        self.assertEqual(updated["settings"], initial["settings"])
+        self.assertEqual([item["id"] for item in updated["entries"]], [item["id"] for item in initial["entries"]])
+        restored = self.manage("rename", {"revision": updated["revision"], "id": identifier, "name": ""})
+        self.assertEqual(restored["names"], {})
+        self.assertEqual(self.config.read_text(), original)
+
+    def test_rename_failure_rolls_back_aliases_and_revision(self):
+        initial = self.manage("status")
+        self.regenerate.side_effect = ValueError("bad generated configuration")
+        with self.assertRaisesRegex(ValueError, "Previous names"):
+            self.manage("rename", {"revision": initial["revision"], "id": initial["entries"][0]["id"], "name": "New title"})
+        self.assertEqual(self.manage("status"), initial)
+
+    def test_syntax_check_failure_keeps_active_menu_and_removes_pending_name(self):
+        initial = self.manage("status")
+        original = self.config.read_bytes()
+
+        def commands(argv, **kwargs):
+            if argv[0] == "/usr/sbin/grub-mkconfig":
+                Path(argv[-1]).write_bytes(original)
+                return subprocess.CompletedProcess(argv, 0, "", "")
+            if argv[0] == "/usr/bin/grub-script-check":
+                raise subprocess.CalledProcessError(1, argv, stderr="simulated syntax failure")
+            raise AssertionError(argv)
+
+        request = {"revision": initial["revision"], "id": initial["entries"][0]["id"], "name": "Main system"}
+        with patch.object(grub.subprocess, "run", side_effect=commands), self.assertRaises(ValueError):
+            grub.manage(self.defaults, self.config, grub.regenerate, "rename", request)
+        self.assertEqual(self.config.read_bytes(), original)
+        self.assertFalse((self.fragment.parent / grub.NAMES_FILE).exists())
+        self.assertEqual(self.manage("status"), initial)
+
+    def test_names_reject_controls_stale_requests_and_unknown_entries(self):
+        initial = self.manage("status")
+        request = {"revision": initial["revision"], "id": initial["entries"][0]["id"], "name": "Renamed"}
+        for extra in ({"revision": "stale"}, {"id": "missing"}, {"name": "\nreboot"}, {"name": "a" * 121}, {"name": "\x1btest"}):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                self.manage("rename", {**request, **extra})
+        self.regenerate.assert_not_called()
+
+    def test_titles_are_literal_and_boot_instructions_unchanged(self):
+        original = self.config.read_text().replace("}\n", "  echo 'unchanged boot code'\n}\n")
+        identifier = grub.menu_entries(original)[0]["id"]
+        parser = os.environ.get("GRUB_SCRIPT_CHECK_PATH") or shutil.which("grub-script-check")
+        for title in ("Debian trabajo", "Windows (SSD)", "Bob's \"Linux\" $root; reboot", "Linux \\ respaldo", "Linux $(reboot) `reboot`", "Debian ñ · 数据"):
+            with self.subTest(title=title):
+                renamed = grub.rename_entries(original, {identifier: title})
+                self.assertEqual(grub.menu_entries(renamed)[0]["name"], title)
+                self.assertEqual(renamed.splitlines()[1:], original.splitlines()[1:])
+                self.assertEqual(grub.rename_entries(renamed, {identifier: title}), renamed)
+                if parser:
+                    subprocess.run([parser], input=renamed, capture_output=True, text=True, check=True)
+
+    def test_title_defaults_keep_the_same_boot_entry(self):
+        original = 'set default="Debian GNU/Linux"\n' + self.config.read_text()
+        identifier = grub.menu_entries(original)[0]["id"]
+        renamed = grub.rename_entries(original, {identifier: "Debian trabajo"})
+        self.assertIn("set default='" + identifier + "'", renamed)
+        self.assertEqual(grub.effective_settings(renamed, grub.menu_entries(renamed), {})["GRUB_DEFAULT"], identifier)
+
+    def test_saved_and_next_title_references_are_resolved_without_changing_dynamic_defaults(self):
+        original = ('if [ x = x ]; then\nset default="${saved_entry}"\nelse\n'
+                    'set default="${next_entry}"\nfi\n') + self.config.read_text().replace('}\n', "  echo 'boot'\n}\n")
+        identifier = grub.menu_entries(original)[0]["id"]
+        names = {identifier: "Main Debian"}
+        renamed = grub.rename_entries(original, names)
+        self.assertIn('set default="${saved_entry}"', renamed)
+        self.assertIn("set saved_entry='" + identifier + "'", renamed)
+        self.assertIn("set next_entry='" + identifier + "'", renamed)
+        self.assertEqual(grub.rename_entries(renamed, names), renamed)
+        parser = os.environ.get("GRUB_SCRIPT_CHECK_PATH") or shutil.which("grub-script-check")
+        if parser:
+            subprocess.run([parser], input=renamed, capture_output=True, text=True, check=True)
+
+    def test_nested_alias_does_not_change_submenu_or_other_entries(self):
+        original = self.config.read_text()
+        entries = grub.menu_entries(original)
+        renamed = grub.menu_entries(grub.rename_entries(original, {entries[1]["id"]: "Kernel de respaldo"}))
+        self.assertEqual(renamed[1]["title"], "Opciones avanzadas › Kernel de respaldo")
+        self.assertEqual(renamed[0], entries[0])
+        self.assertEqual(renamed[2], entries[2])
+
+    def test_reapply_after_external_generation_is_validated_atomic_and_idempotent(self):
+        original = self.config.read_text()
+        names = {grub.menu_entries(original)[0]["id"]: "Debian principal"}
+        with patch.object(grub.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
+            grub.regenerate(self.config, None, names, refresh=False)
+            self.assertEqual(run.call_args.args[0][0], "/usr/bin/grub-script-check")
+            self.assertEqual(self.config.with_name(self.config.name + grub.BACKUP_SUFFIX).read_text(), original)
+            run.reset_mock()
+            grub.regenerate(self.config, None, names, refresh=False)
+            run.assert_not_called()
+
+    def test_names_file_symlink_is_rejected(self):
+        self.fragment.parent.mkdir()
+        (self.fragment.parent / grub.NAMES_FILE).symlink_to(self.defaults)
+        with self.assertRaises(ValueError):
+            self.manage("status")
+
     def test_effective_boot_settings_without_aio_overrides(self):
         header = (
             'set default="${next_entry}"\n'
@@ -83,12 +193,12 @@ class BootSettingsTests(unittest.TestCase):
         defaults = self.defaults.read_bytes()
         self.regenerate.reset_mock()
 
-        def detect(config, required_entry):
+        def detect(config, required_entry, names):
             config.write_text(config.read_text() + "menuentry 'Other Linux' --id=other {\n}\n")
 
         self.regenerate.side_effect = detect
         updated = self.manage("regenerate")
-        self.regenerate.assert_called_once_with(self.config, None)
+        self.regenerate.assert_called_once_with(self.config, None, {})
         self.assertIn("other", [entry["id"] for entry in updated["entries"]])
         self.assertEqual(updated["settings"], settings)
         self.assertEqual(self.fragment.read_bytes(), previous)
@@ -104,7 +214,7 @@ class BootSettingsTests(unittest.TestCase):
         self.regenerate.side_effect = ValueError("generation failed")
         with self.assertRaisesRegex(ValueError, "generation failed"):
             self.manage("regenerate")
-        self.regenerate.assert_called_once_with(self.config, "gnulinux-simple-disk")
+        self.regenerate.assert_called_once_with(self.config, "gnulinux-simple-disk", {})
         self.assertEqual(self.fragment.read_bytes(), previous)
         self.assertEqual(self.config.read_bytes(), config)
 
@@ -293,7 +403,8 @@ class BootSettingsTests(unittest.TestCase):
             "/@/etc/ayusos-release": 'AYUSOS_VERSION="1.5"\n',
             "/@/boot/grub/grub.cfg": "menuentry 'AyusOS' {\n}\n",
         }
-        probe = lambda _device, path: files.get(path, "")
+        def probe(_device, path):
+            return files.get(path, "")
         [entry] = ayusos_probe.entries([device, device], set(), probe)
         self.assertIn("--fs-uuid --set=root " + uuid, entry)
         self.assertIn("configfile /@/boot/grub/grub.cfg", entry)

@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ -x /usr/lib/aio-debian-gui/aio-grub-refresh-names ]; then
+    exec /usr/lib/aio-debian-gui/aio-grub-refresh-names
+fi
+exit 0
