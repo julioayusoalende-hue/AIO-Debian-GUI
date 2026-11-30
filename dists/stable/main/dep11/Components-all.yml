@@ -156,12 +156,13 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 1.6.9
+- version: 1.6.10
   type: stable
-  unix-timestamp: 1795910400
+  unix-timestamp: 1795996800
   description:
     C: >-
-      <ul><li>Apps recomendadas incorpora Firefox, Cajas de GNOME, VirtualBox y Bazaar con sus iconos.</li></ul>
+      <ul><li>Inicio puede añadir al menú de GRUB otras instalaciones de AyusOS con raíz en el subvolumen Btrfs @ cuando la
+      detección está activada.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none
