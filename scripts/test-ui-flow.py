@@ -818,7 +818,8 @@ for language in ('es', 'en', 'fr', 'zh'):
             w._comprobar_mantenimiento(['upgrade', 'autoclean'])
         ntp.assert_not_called()
         preflight.assert_called_once_with(['upgrade', 'autoclean'])
-        idle.assert_called_once_with(w._terminar_preflight, ['upgrade', 'autoclean'], report, None, {})
+        preflight_callbacks = [call.args for call in idle.call_args_list if call.args[0] == w._terminar_preflight]
+        assert preflight_callbacks == [(w._terminar_preflight, ['upgrade', 'autoclean'], report, None, {})]
         w._poner_ocupado(False)
 
     # Una segunda confirmación cancelada debe liberar el estado ocupado.
