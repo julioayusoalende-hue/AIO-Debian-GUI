@@ -505,10 +505,14 @@ for language in ('es', 'en', 'fr', 'zh'):
     assert set(w.backup_buttons) == {
         'timeshift', 'deja-dup', 'backup', 'restore', 'folder',
         'desktop-backup', 'desktop-restore',
-        'browser-backup', 'browser-restore',
+        'browser-backup', 'browser-restore', 'chrome-passwords', 'chrome-bookmarks',
     }
     assert w.backup_buttons['backup'].get_label() == app.traducir('Copiar repositorios APT')
     assert w.backup_buttons['restore'].get_label() == app.traducir('Restaurar repositorios APT')
+    assert w.backup_buttons['chrome-passwords'].get_label() == app.traducir(
+        'Exportar contraseñas de Chrome (CSV)')
+    assert w.backup_buttons['chrome-bookmarks'].get_label() == app.traducir(
+        'Exportar marcadores de Chrome (HTML)')
     for app_id in app.APLICACIONES_BACKUP:
         button = w.backup_buttons[app_id]
         icon, text, action = button.get_parent().get_children()
