@@ -156,12 +156,14 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 1.6.15
+- version: 1.6.16
   type: stable
   unix-timestamp: 1795996800
   description:
     C: >-
-      <ul><li>Backup añade accesos a la exportación nativa de Chrome para guardar contraseñas en CSV y marcadores en HTML.</li></ul>
+      <ul><li>La copia cifrada del navegador incluye las transacciones confirmadas que siguen en el WAL de SQLite. Al restaurar
+      se conserva una copia cifrada del estado anterior.</li><li>Se retiran los dos botones de exportación de Chrome de la
+      pestaña Backup.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none
