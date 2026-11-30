@@ -527,15 +527,15 @@ for language in ('es', 'en', 'fr', 'zh'):
     settle()
     assert w.get_size()[0] <= 601, (language, w.get_size())
     assert all(button.get_mapped() for button in w.recommended_buttons.values())
-    assert len(w.recommended_grid.get_children()) == 35
+    assert len(w.recommended_grid.get_children()) == 39
     first = w.recommended_grid.get_child_at_index(0)
     second = w.recommended_grid.get_child_at_index(1)
     assert first.get_allocation().x == second.get_allocation().x
     esperar_disposicion(w, 1160)
     assert first.get_allocation().y == second.get_allocation().y
     assert first.get_allocation().x < second.get_allocation().x
-    expected_names = ['Audacity', 'Bazaar', 'Bitwarden', 'Brave', 'btop', 'Celluloid', 'Cajas de GNOME', 'Chromium', 'Deluge', 'Feishin', 'Firefox', 'Flameshot', 'Gear Lever', 'Ghostty', 'GIMP',
-                      'Google Chrome', 'GParted', 'Gradia', 'HandBrake', 'Heroic Games Launcher', 'HPLIP (HP Toolbox)', 'htop', 'Kdenlive', 'Kitty', 'ONLYOFFICE Desktop Editors', 'Plex', 'qBittorrent', 'RetroArch', 'Spotify', 'Steam', 'Switcheroo', 'Video Downloader', 'VirtualBox', 'VLC', 'Zoom Workplace']
+    expected_names = ['Audacity', 'Baobab', 'Bazaar', 'Bitwarden', 'Brave', 'btop', 'Cámara de GNOME', 'Celluloid', 'Cajas de GNOME', 'Chromium', 'Deluge', 'Feishin', 'Firefox', 'Flameshot', 'Gear Lever', 'Ghostty', 'GIMP',
+                      'Google Chrome', 'GParted', 'Gradia', 'HandBrake', 'Heroic Games Launcher', 'HPLIP (HP Toolbox)', 'htop', 'Impression', 'Kamoso', 'Kdenlive', 'Kitty', 'ONLYOFFICE Desktop Editors', 'Plex', 'qBittorrent', 'RetroArch', 'Spotify', 'Steam', 'Switcheroo', 'Video Downloader', 'VirtualBox', 'VLC', 'Zoom Workplace']
     assert [item['name'] for item in app.APPS_RECOMENDADAS] == expected_names
     for index, name in enumerate(expected_names):
         card = w.recommended_grid.get_child_at_index(index).get_child()
@@ -564,11 +564,12 @@ for language in ('es', 'en', 'fr', 'zh'):
     expected_deb = {
         ('audacity', 'deb'), ('btop', 'deb'), ('celluloid', 'deb'), ('deluge', 'deb'), ('flameshot', 'deb'), ('gimp', 'deb'), ('gparted', 'deb'), ('handbrake', 'deb'),
         ('hplip-gui', 'deb'), ('htop', 'deb'), ('kdenlive', 'deb'), ('kitty', 'deb'), ('qbittorrent', 'deb'), ('retroarch', 'deb'), ('vlc', 'deb'),
-        ('gnome-boxes', 'deb'),
+        ('baobab', 'deb'), ('gnome-boxes', 'deb'), ('kamoso', 'deb'),
     }
     if w.distribucion == 'debian':
         expected_deb.add(('firefox', 'deb'))
         expected_deb.add(('chromium', 'deb'))
+        expected_deb.add(('gnome-camera', 'deb'))
     assert {key for key in w.recommended_buttons if key[1] == 'deb'} == expected_deb
     assert ('virtualbox', 'deb-download') in w.recommended_buttons
     assert ('feishin', 'flatpak') in w.recommended_buttons

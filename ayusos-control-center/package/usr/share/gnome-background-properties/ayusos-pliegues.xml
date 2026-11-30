@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>AyusOS · Pliegues</name>
+    <filename>/usr/share/backgrounds/ayusos/ayusos-pliegues-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/ayusos/ayusos-pliegues-oscuro.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+</wallpapers>

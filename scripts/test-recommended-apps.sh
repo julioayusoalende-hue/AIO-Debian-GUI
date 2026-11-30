@@ -15,8 +15,11 @@ asegurar_listas() {
     printf '%s\n' update >> "$TEST_DIR/calls"
 }
 
-for app in audacity btop celluloid chromium deluge flameshot gimp gparted handbrake hplip-gui htop kdenlive kitty qbittorrent retroarch vlc; do
+for app in audacity baobab btop celluloid chromium deluge flameshot gimp gnome-camera gparted handbrake hplip-gui htop kamoso kdenlive kitty qbittorrent retroarch vlc; do
     EXPECTED_PACKAGE="$app"
+    if [ "$app" = gnome-camera ]; then
+        EXPECTED_PACKAGE=gnome-snapshot
+    fi
     : > "$TEST_DIR/calls"
     INSTALLED=1
     output=$(instalar_aplicacion_recomendada "$app")

@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.6.14
+
+- Apps recomendadas incorpora Cámara de GNOME, Kamoso, Baobab e Impression con sus iconos.
+- El Centro de Control de AyusOS incluye los fondos Pliegues claro y oscuro y los registra como pareja en GNOME.
+
 ## 1.6.13
 
 - Se corrige la migración del canal de AyusOS 1.4 con el llavero 2.0, cuyo archivo oficial de fuentes venía con permisos 664. La integración valida el canal, normaliza esos permisos a 644 y migra a v3 para detectar AyusOS 1.5.1. No se aceptan repositorios personalizados ni archivos modificables por cualquier usuario.

@@ -86,7 +86,7 @@ NOTAS_VERSION = os.path.normpath(
 )
 
 # Versión embebida en tiempo de compilación (inyectada por build-deb.sh)
-AIO_DEBIAN_GUI_VERSION = "1.6.13"
+AIO_DEBIAN_GUI_VERSION = "1.6.14"
 
 RECOMMENDED_ICON_DIR = os.path.normpath(
     os.path.join(os.path.dirname(__file__), "../share/aio-debian-gui/recommended-icons")
@@ -312,6 +312,17 @@ APPS_RECOMENDADAS = [
         ],
     },
     {
+        "id": "baobab", "name": "Baobab",
+        "category": "Sistema",
+        "icon": "org.gnome.baobab", "bundled_icon": "baobab.png",
+        "fallback_icon": "drive-harddisk",
+        "description": "Analiza el uso del disco y muestra qué carpetas ocupan más espacio.",
+        "channels": [
+            {"type": "deb", "package": "baobab", "command": "baobab"},
+            {"type": "flatpak", "app_id": "org.gnome.baobab"},
+        ],
+    },
+    {
         "id": "bazaar", "name": "Bazaar",
         "category": "Sistema",
         "icon": "io.github.kolunmi.Bazaar", "bundled_icon": "bazaar.png",
@@ -350,6 +361,16 @@ APPS_RECOMENDADAS = [
         "description": "Monitor de recursos en terminal con gráficos de CPU, memoria, disco y red.",
         "channels": [
             {"type": "deb", "package": "btop", "command": "btop"},
+        ],
+    },
+    {
+        "id": "gnome-camera", "name": "Cámara de GNOME",
+        "category": "Multimedia",
+        "icon": "org.gnome.Snapshot", "bundled_icon": "gnome-camera.png",
+        "fallback_icon": "camera-photo",
+        "description": "Haz fotos y graba vídeos con la cámara desde GNOME.",
+        "channels": [
+            {"type": "flatpak", "app_id": "org.gnome.Snapshot"},
         ],
     },
     {
@@ -533,6 +554,27 @@ APPS_RECOMENDADAS = [
         "description": "Visor interactivo de procesos y del uso de CPU y memoria en terminal.",
         "channels": [
             {"type": "deb", "package": "htop", "command": "htop"},
+        ],
+    },
+    {
+        "id": "impression", "name": "Impression",
+        "category": "Sistema",
+        "icon": "io.gitlab.adhami3310.Impression", "bundled_icon": "impression.png",
+        "fallback_icon": "drive-removable-media",
+        "description": "Graba imágenes ISO en memorias USB para crear medios de arranque.",
+        "channels": [
+            {"type": "flatpak", "app_id": "io.gitlab.adhami3310.Impression"},
+        ],
+    },
+    {
+        "id": "kamoso", "name": "Kamoso",
+        "category": "Multimedia",
+        "icon": "org.kde.kamoso", "bundled_icon": "kamoso.png",
+        "fallback_icon": "camera-photo",
+        "description": "Haz fotos y graba vídeos con la aplicación de cámara de KDE.",
+        "channels": [
+            {"type": "deb", "package": "kamoso", "command": "kamoso"},
+            {"type": "flatpak", "app_id": "org.kde.kamoso"},
         ],
     },
     {
@@ -1454,6 +1496,10 @@ class VentanaPrincipal(Gtk.Window):
             self.canales_recomendados["chromium"] = [
                 {"type": "deb", "package": "chromium", "command": "chromium"},
                 *self.canales_recomendados["chromium"],
+            ]
+            self.canales_recomendados["gnome-camera"] = [
+                {"type": "deb", "package": "gnome-snapshot", "command": "snapshot"},
+                *self.canales_recomendados["gnome-camera"],
             ]
             self.canales_recomendados["firefox"] = [
                 {"type": "deb", "package": "firefox-esr", "command": "firefox-esr"},

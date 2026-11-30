@@ -148,7 +148,7 @@ UPGRADE_PLAN=""
 AUTOREMOVE_PLAN=""
 REVISAR_LIMPIEZA=0
 REINICIO_REQUERIDO=0
-HELPER_VERSION=1.6.13
+HELPER_VERSION=1.6.14
 SYSTEM_HELPER=/usr/lib/aio-debian-gui/aio-debian-gui-helper
 SYSTEM_POLICY=/usr/share/polkit-1/actions/es.aiodebian.gui.policy
 SCHEDULER_MODULE=/usr/lib/aio-debian-gui/aio_core/scheduler.py
@@ -573,6 +573,7 @@ instalar_aplicacion_recomendada() {
     identificador="$1"
     case "$identificador" in
         audacity) paquete=audacity ;;
+        baobab) paquete=baobab ;;
         btop) paquete=btop ;;
         celluloid) paquete=celluloid ;;
         chromium) paquete=chromium ;;
@@ -580,6 +581,7 @@ instalar_aplicacion_recomendada() {
         firefox) paquete=firefox-esr ;;
         flameshot) paquete=flameshot ;;
         gnome-boxes) paquete=gnome-boxes ;;
+        gnome-camera) paquete=gnome-snapshot ;;
         ghostty)
             ubuntu_compatible_con_ghostty || {
                 err "La instalación de Ghostty desde APT requiere Ubuntu 26.04 o posterior."
@@ -592,6 +594,7 @@ instalar_aplicacion_recomendada() {
         handbrake) paquete=handbrake ;;
         hplip-gui) paquete=hplip-gui ;;
         htop) paquete=htop ;;
+        kamoso) paquete=kamoso ;;
         kdenlive) paquete=kdenlive ;;
         kitty) paquete=kitty ;;
         qbittorrent) paquete=qbittorrent ;;
@@ -2565,7 +2568,7 @@ main() {
             exit $?
             ;;
         --recommended-install)
-            [ "$#" -eq 2 ] || { err "Uso: $0 [--lang LOCALE] --recommended-install audacity|btop|celluloid|chromium|deluge|firefox|flameshot|ghostty|gimp|gnome-boxes|gparted|handbrake|hplip-gui|htop|kdenlive|kitty|qbittorrent|retroarch|vlc"; exit 2; }
+            [ "$#" -eq 2 ] || { err "Uso: $0 [--lang LOCALE] --recommended-install audacity|baobab|btop|celluloid|chromium|deluge|firefox|flameshot|ghostty|gimp|gnome-boxes|gnome-camera|gparted|handbrake|hplip-gui|htop|kamoso|kdenlive|kitty|qbittorrent|retroarch|vlc"; exit 2; }
             instalar_aplicacion_recomendada "$2"
             exit $?
             ;;
