@@ -1,19 +1,19 @@
 Package: aio-debian-gui
-Version: 1:1.6.11
+Version: 1:1.6.12
 Architecture: all
 Maintainer: Julio Ayuso <epdc@msn.com>
-Installed-Size: 1868
+Installed-Size: 1867
 Depends: bash, apt, ca-certificates, libglib2.0-bin, dconf-cli, coreutils, diffutils, grep, sed, util-linux, pciutils, libnotify-bin, needrestart, python3, python3-apt, python3-gi, gir1.2-gtk-3.0, gir1.2-vte-2.91, librsvg2-common, pkexec | policykit-1, flatpak
 Recommends: systemd-timesyncd | time-daemon, fwupd, gnupg
 Conflicts: aio-debian (= 1.1.0), aio-debian (= 1.1.1), aio-debian-gui-host
 Breaks: ayusos-control-center (<< 1.4.10)
 Replaces: ayusos-control-center (<< 1.4.10), aio-debian (= 1.1.0), aio-debian (= 1.1.1), aio-debian-gui-host
 Provides: aio-debian-gui-software-manager
-Filename: pool/main/a/aio-debian-gui/aio-debian-gui_1.6.11_all.deb
-Size: 937856
-MD5sum: 57c52bed0456978c4929bfc398a526f2
-SHA1: a17f5b173d2f1c5557a4fe30e84cd5fa8d71fa14
-SHA256: 509f4ab3f610d503eb96a532f802c7eb66e818120ba3e15b96fef8df7d1a09a8
+Filename: pool/main/a/aio-debian-gui/aio-debian-gui_1.6.12_all.deb
+Size: 937672
+MD5sum: 15c4523c236fbc3bbb185e91ad464b09
+SHA1: a2b0cbf0effd7e1a918d0961cbea1af4b5134bae
+SHA256: 1f8e0933c84ee916b1a29f946aca8a5550038f9f1d8b9375e32047fb64784f3a
 Section: admin
 Priority: optional
 Homepage: https://github.com/julioayusoalende-hue/AIO-Debian-GUI
@@ -27,16 +27,16 @@ Description: Interfaz gráfica de mantenimiento y configuración para Debian y U
  Este paquete configura el repositorio APT de AiO Debian GUI.
 
 Package: ayusos-control-center
-Version: 1.6.11
+Version: 1.6.12
 Architecture: all
 Maintainer: Julio Ayuso <epdc@msn.com>
-Depends: aio-debian-gui (>= 1:1.6.11), aio-debian-gui-software-manager, python3, python3-gi, gir1.2-gtk-3.0, bash, coreutils, systemd, systemd-timesyncd | time-daemon
+Depends: aio-debian-gui (>= 1:1.6.12), aio-debian-gui-software-manager, python3, python3-gi, gir1.2-gtk-3.0, bash, coreutils, systemd, systemd-timesyncd | time-daemon
 Recommends: calamares, timeshift
-Filename: pool/main/a/ayusos-control-center/ayusos-control-center_1.6.11_all.deb
-Size: 10448904
-MD5sum: 15f69f496f8fe51d1cb328cbad884c7a
-SHA1: 18b77c3b6b039f0374a390ec9f263eb84db53fe9
-SHA256: 515441fdca3a1038747371c4aeb7d08007a06fa0da9d1915311b5f9998a13719
+Filename: pool/main/a/ayusos-control-center/ayusos-control-center_1.6.12_all.deb
+Size: 10449836
+MD5sum: f81fb28ad5332f32c65a16826f1d45b7
+SHA1: 4d55c904c20df0c3050c541532922a572e5d48c7
+SHA256: 2ca1865c1986cc5aca54fb4733a838658e2ceffa9fd89867d94b8f50bcec28c6
 Section: admin
 Priority: optional
 Homepage: https://github.com/julioayusoalende-hue/AyusOS-Linux
