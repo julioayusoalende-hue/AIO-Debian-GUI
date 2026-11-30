@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk
+from gi.repository import Gio, GLib, Gtk
 
 if not Gtk.init_check([])[0]:
     print("Sin pantalla: prueba GTK de navegador omitida (usar xvfb-run).")
@@ -26,10 +26,11 @@ from aio_core import browser_backup as backend
 source = root / "package/usr/bin/aio-debian-gui"
 tree = ast.parse(source.read_text())
 cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "VentanaPrincipal")
-env = {"Gtk": Gtk, "GLib": GLib, "Path": Path, "os": os, "datetime": datetime,
+env = {"Gtk": Gtk, "Gio": Gio, "GLib": GLib, "Path": Path, "os": os, "datetime": datetime,
        "threading": threading, "core_browser_backup": backend,
        "traducir": lambda text: text, "etiqueta": lambda text: Gtk.Label(label=text, wrap=True)}
-names = {"_accion_navegador", "_procesar_navegador", "_confirmar_restauracion_navegador", "_navegador_finalizado"}
+names = {"_accion_navegador", "_abrir_exportador_chrome", "_procesar_navegador",
+         "_confirmar_restauracion_navegador", "_navegador_finalizado"}
 for node in cls.body:
     if isinstance(node, ast.FunctionDef) and node.name in names:
         exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), "exec"), env)
@@ -80,6 +81,29 @@ class BrowserDialogTests(unittest.TestCase):
         self.assertEqual(args[4], self.password)
         self.assertTrue(self.window.backup_action_in_progress)
         thread.return_value.start.assert_called_once()
+
+    def test_native_export_opens_chrome_without_reading_profiles(self):
+        for action, uri in (("chrome-passwords", "chrome://password-manager/settings"),
+                            ("chrome-bookmarks", "chrome://bookmarks/")):
+            with self.subTest(action=action), patch.object(Gio.DesktopAppInfo, "new") as desktop:
+                self.window._accion_navegador(None, action)
+                desktop.assert_called_once_with("google-chrome.desktop")
+                desktop.return_value.launch_uris.assert_called_once_with([uri], None)
+        backend.discover.assert_not_called()
+        self.window._mensaje.assert_not_called()
+
+    def test_native_export_falls_back_to_flatpak_and_manual_address(self):
+        flatpak = Mock()
+        with patch.object(Gio.DesktopAppInfo, "new", side_effect=[None, flatpak]) as desktop:
+            self.window._accion_navegador(None, "chrome-bookmarks")
+        self.assertEqual(desktop.call_args.args, ("com.google.Chrome.desktop",))
+        flatpak.launch_uris.assert_called_once_with(["chrome://bookmarks/"], None)
+
+        with patch.object(Gio.DesktopAppInfo, "new", return_value=None):
+            self.window._accion_navegador(None, "chrome-passwords")
+        message = self.window._mensaje.call_args.args[2]
+        self.assertIn("chrome://password-manager/settings", message)
+        self.assertIn("sin cifrar", message)
 
     def test_restore_file_chooser_uses_selected_encrypted_copy(self):
         path = str(self.profile.root / "selected.gpg")

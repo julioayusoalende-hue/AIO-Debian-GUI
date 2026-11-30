@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.6.15
+
+- Backup añade accesos a la exportación nativa de Chrome para guardar contraseñas en CSV y marcadores en HTML.
+
 ## 1.6.14
 
 - Apps recomendadas incorpora Cámara de GNOME, Kamoso, Baobab e Impression con sus iconos.

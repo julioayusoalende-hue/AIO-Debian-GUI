@@ -70,10 +70,9 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 | **Terminal** | Usar Bash, consultar la salida de mantenimiento, copiar y pegar, y aplicar o restaurar el diseño incluido de Fastfetch. |
 | **Preferencias** | Elegir español, inglés, francés o chino, apariencia clara u oscura y una interfaz simple. |
 
-### Lo nuevo en la 1.6.14
+### Lo nuevo en la 1.6.15
 
-- Apps recomendadas incorpora Cámara de GNOME, Kamoso, Baobab e Impression con sus iconos.
-- El Centro de Control de AyusOS incluye los fondos Pliegues claro y oscuro y los registra como pareja en GNOME.
+- Backup añade accesos a la exportación nativa de Chrome para guardar contraseñas en CSV y marcadores en HTML.
 
 [Consultar el historial completo →](CHANGELOG.md)
 
@@ -81,7 +80,7 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ### Versión estable
 
-**Recomendada para el uso habitual.** La última estable publicada es **1.6.14**, disponible como paquete **DEB**, junto con `SHA256SUMS`.
+**Recomendada para el uso habitual.** La última estable publicada es **1.6.15**, disponible como paquete **DEB**, junto con `SHA256SUMS`.
 
 **[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/latest)**
 
@@ -105,10 +104,10 @@ Abre la [última release estable](https://github.com/julioayusoalende-hue/AIO-De
 
 ### 2. Instala el paquete
 
-Para la versión 1.6.14:
+Para la versión 1.6.15:
 
 ```bash
-sudo apt install ./aio-debian-gui_1.6.14_all.deb
+sudo apt install ./aio-debian-gui_1.6.15_all.deb
 ```
 
 APT instala las dependencias y el paquete configura el repositorio firmado del proyecto para futuras actualizaciones.
