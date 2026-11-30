@@ -2,15 +2,15 @@ Origin: aio-debian-gui
 Label: aio-debian-gui
 Suite: testing
 Codename: testing
-Date: Fri, 27 Nov 2026 11:46:36 UTC
+Date: Mon, 30 Nov 2026 07:13:31 UTC
 Architectures: all
 Components: main
 Description: Repositorio APT de aio-debian-gui
 MD5Sum:
- 22389b76224189b56c0aa9b0ca548c37             2572 main/binary-all/Packages
- 83bf9bba417982a39e11f920dcd07825             1285 main/binary-all/Packages.gz
- 8fe3f405922a8da4a85df968f54dc65b             1364 main/binary-all/Packages.xz
+ 83ee539a1a431ac6df3fdcdd802d8f9f             2653 main/binary-all/Packages
+ 047a74f57f776d477884c26f4a058517             1287 main/binary-all/Packages.gz
+ 6a9f5958d760430b548ec00c07d31c6a             1360 main/binary-all/Packages.xz
 SHA256:
- 49b90dc45ffd769043b0323598f7cd36c925c5861f5ea0aadce61d0797671391             2572 main/binary-all/Packages
- 44948fe92f914fc7bdd4efcee307e3b6e7f1b23d3f83748ab07ec7301f65b467             1285 main/binary-all/Packages.gz
- c2b1325d4a5814fcf22d33b8a0986f824f0fe0451ce025b3affb5cd67158237b             1364 main/binary-all/Packages.xz
+ 4502929f8748c4ffde1ed2790d46b71506fbe5f5c4f42eeee3d8fbbf36e22ecb             2653 main/binary-all/Packages
+ fc266b386eba97c7cdd551efcdf52f3f638b909e6594465b9a863b7bf6ad7c6d             1287 main/binary-all/Packages.gz
+ cae45fcb0ec10c63763953792f53bdc8898aad014b1e3459f96a72d02ebe82fa             1360 main/binary-all/Packages.xz
