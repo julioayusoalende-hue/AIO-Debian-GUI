@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.6.10
+
+- Inicio puede añadir al menú de GRUB otras instalaciones de AyusOS con raíz en el subvolumen Btrfs `@` cuando la detección está activada.
+
 ## 1.6.9
 
 - Apps recomendadas incorpora Firefox, Cajas de GNOME, VirtualBox y Bazaar con sus iconos.

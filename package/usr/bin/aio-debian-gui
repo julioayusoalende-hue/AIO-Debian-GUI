@@ -85,7 +85,7 @@ NOTAS_VERSION = os.path.normpath(
 )
 
 # Versión embebida en tiempo de compilación (inyectada por build-deb.sh)
-AIO_DEBIAN_GUI_VERSION = "1.6.9"
+AIO_DEBIAN_GUI_VERSION = "1.6.10"
 
 RECOMMENDED_ICON_DIR = os.path.normpath(
     os.path.join(os.path.dirname(__file__), "../share/aio-debian-gui/recommended-icons")
@@ -2971,6 +2971,10 @@ class VentanaPrincipal(Gtk.Window):
         if estado.get("overridden"):
             mensaje = ("Otro archivo de GRUB está cambiando algunos valores guardados. "
                        "Se muestran los que se usan al arrancar.")
+        if (accion in ("apply", "regenerate")
+                and estado.get("effective", {}).get("GRUB_DISABLE_OS_PROBER") == "false"
+                and estado.get("os_prober_has_entries") is False):
+            mensaje = "GRUB actualizado. No se añadieron otros sistemas al menú."
         self.grub_mensaje.set_text(traducir(mensaje))
         return GLib.SOURCE_REMOVE
 

@@ -70,9 +70,9 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 | **Terminal** | Usar Bash, consultar la salida de mantenimiento, copiar y pegar, y aplicar o restaurar el diseño incluido de Fastfetch. |
 | **Preferencias** | Elegir español, inglés, francés o chino, apariencia clara u oscura y una interfaz simple. |
 
-### Lo nuevo en la 1.6.9
+### Lo nuevo en la 1.6.10
 
-- Apps recomendadas incorpora Firefox, Cajas de GNOME, VirtualBox y Bazaar con sus iconos.
+- Inicio puede añadir al menú de GRUB otras instalaciones de AyusOS con raíz en el subvolumen Btrfs `@` cuando la detección está activada.
 
 [Consultar el historial completo →](CHANGELOG.md)
 
@@ -80,7 +80,7 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ### Versión estable
 
-**Recomendada para el uso habitual.** La última estable publicada es **1.6.9**, disponible como paquete **DEB**, junto con `SHA256SUMS`.
+**Recomendada para el uso habitual.** La última estable publicada es **1.6.10**, disponible como paquete **DEB**, junto con `SHA256SUMS`.
 
 **[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/latest)**
 
@@ -104,10 +104,10 @@ Abre la [última release estable](https://github.com/julioayusoalende-hue/AIO-De
 
 ### 2. Instala el paquete
 
-Para la versión 1.6.9:
+Para la versión 1.6.10:
 
 ```bash
-sudo apt install ./aio-debian-gui_1.6.9_all.deb
+sudo apt install ./aio-debian-gui_1.6.10_all.deb
 ```
 
 APT instala las dependencias y el paquete configura el repositorio firmado del proyecto para futuras actualizaciones.

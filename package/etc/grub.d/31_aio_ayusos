@@ -1,0 +1,72 @@
+#!/usr/bin/python3 -I
+"""Expose an AyusOS Btrfs installation whose root is in the @ subvolume."""
+import json
+import os
+import re
+import subprocess
+
+UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
+
+
+def read_command(*args):
+    try:
+        return subprocess.run(
+            args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, text=True, errors="replace", timeout=5, check=True,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def entries(devices, excluded, probe):
+    for device in devices:
+        uuid = device.get("uuid") or ""
+        if (
+            device.get("fstype") != "btrfs" or not UUID.fullmatch(uuid)
+            or uuid.lower() in excluded or any(device.get("mountpoints") or ())
+        ):
+            continue
+        path = device["name"]
+        release = probe(path, "/@/etc/ayusos-release")
+        if not any(line.startswith("AYUSOS_VERSION=") for line in release.splitlines()):
+            continue
+        # os-prober already handles installations whose root it can see directly.
+        if probe(path, "/etc/ayusos-release"):
+            continue
+        config = probe(path, "/@/boot/grub/grub.cfg")
+        if not re.search(r"^\s*menuentry\s", config, re.MULTILINE):
+            continue
+        excluded.add(uuid.lower())
+        yield f"""menuentry 'AyusOS Linux ({uuid[:8]})' --class gnu-linux --class os --id 'aio-ayusos-{uuid}' {{
+    if search --no-floppy --fs-uuid --set=root {uuid}; then
+        configfile /@/boot/grub/grub.cfg
+    fi
+}}"""
+
+
+def main():
+    if os.environ.get("GRUB_DISABLE_OS_PROBER") != "false" or not os.environ.get("GRUB_DEVICE_UUID"):
+        return
+    excluded = {
+        os.environ["GRUB_DEVICE_UUID"].lower(),
+        os.environ.get("GRUB_DEVICE_BOOT_UUID", "").lower(),
+        *os.environ.get("GRUB_OS_PROBER_SKIP_LIST", "").lower().split(),
+    }
+    response = read_command("/usr/bin/lsblk", "--json", "--list", "--paths",
+                            "--output", "NAME,FSTYPE,UUID,MOUNTPOINTS")
+    if not response:
+        return
+    try:
+        devices = json.loads(response)["blockdevices"]
+    except (ValueError, KeyError):
+        return
+
+    def probe(device, path):
+        return read_command("/usr/bin/grub-fstest", device, "cat", path)
+
+    for entry in entries(devices, excluded, probe):
+        print(entry)
+
+
+if __name__ == "__main__":
+    main()

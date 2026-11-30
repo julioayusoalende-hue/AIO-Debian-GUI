@@ -14,6 +14,11 @@ loader = importlib.machinery.SourceFileLoader("grub_settings", str(helper_path))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 grub = importlib.util.module_from_spec(spec)
 loader.exec_module(grub)
+probe_path = helper_path.parents[3] / "etc/grub.d/31_aio_ayusos"
+loader = importlib.machinery.SourceFileLoader("ayusos_grub_probe", str(probe_path))
+spec = importlib.util.spec_from_loader(loader.name, loader)
+ayusos_probe = importlib.util.module_from_spec(spec)
+loader.exec_module(ayusos_probe)
 
 
 class BootSettingsTests(unittest.TestCase):
@@ -267,6 +272,42 @@ class BootSettingsTests(unittest.TestCase):
         self.config.write_text("set timeout_style=menu\nset timeout=5\n"
                                "### END /etc/grub.d/00_header ###\n" + self.config.read_text())
         self.assertEqual(self.manage("status")["overridden"], ["GRUB_TIMEOUT"])
+
+    def test_reports_only_entries_added_by_os_prober(self):
+        native = self.config.read_text()
+        begin = "### BEGIN /etc/grub.d/30_os-prober ###\n"
+        end = "### END /etc/grub.d/30_os-prober ###\n"
+        self.config.write_text(native + "\n" + begin + end)
+        self.assertFalse(self.manage("status")["os_prober_has_entries"])
+
+        self.config.write_text(native + "\n" + begin
+                               + "menuentry 'AyusOS Linux' --id osprober-ayusos {\n}\n" + end)
+        self.assertTrue(self.manage("status")["os_prober_has_entries"])
+        self.config.write_text(native + "\nmenuentry 'AyusOS' --id aio-ayusos-test {\n}\n")
+        self.assertTrue(self.manage("status")["os_prober_has_entries"])
+
+    def test_ayusos_btrfs_fallback_requires_identity_and_grub_menu(self):
+        uuid = "2cca16be-1525-42cc-9830-162677ea52d4"
+        device = {"name": "/dev/test", "fstype": "btrfs", "uuid": uuid, "mountpoints": [None]}
+        files = {
+            "/@/etc/ayusos-release": 'AYUSOS_VERSION="1.5"\n',
+            "/@/boot/grub/grub.cfg": "menuentry 'AyusOS' {\n}\n",
+        }
+        probe = lambda _device, path: files.get(path, "")
+        [entry] = ayusos_probe.entries([device, device], set(), probe)
+        self.assertIn("--fs-uuid --set=root " + uuid, entry)
+        self.assertIn("configfile /@/boot/grub/grub.cfg", entry)
+        self.assertEqual(list(ayusos_probe.entries([device], {uuid}, probe)), [])
+        self.assertEqual(list(ayusos_probe.entries(
+            [{**device, "mountpoints": ["/mnt"]}], set(), probe)), [])
+        files.pop("/@/boot/grub/grub.cfg")
+        self.assertEqual(list(ayusos_probe.entries([device], set(), probe)), [])
+
+    def test_ayusos_btrfs_fallback_obeys_disabled_detection(self):
+        with patch.dict(os.environ, {"GRUB_DISABLE_OS_PROBER": "true"}, clear=True), \
+             patch.object(ayusos_probe, "read_command") as read:
+            ayusos_probe.main()
+        read.assert_not_called()
 
 
 

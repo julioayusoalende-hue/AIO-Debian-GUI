@@ -25,6 +25,10 @@ TIMEOUT = re.compile(r"-1|0|[1-9][0-9]{0,2}")
 REGENERATE_TIMEOUT = 180
 SCRIPT_CHECK_TIMEOUT = 30
 BACKUP_SUFFIX = ".aio-backup"
+OS_PROBER_SECTION = re.compile(
+    r"^### BEGIN /etc/grub\.d/30_os-prober ###$(.*?)^### END /etc/grub\.d/30_os-prober ###$",
+    re.MULTILINE | re.DOTALL,
+)
 
 
 def es_flatpak():
@@ -107,9 +111,7 @@ def effective_settings(config, entries, environment):
         if len(set(timeouts)) == 1 and TIMEOUT.fullmatch(timeouts[0]):
             settings.update(GRUB_TIMEOUT=timeouts[0], GRUB_TIMEOUT_STYLE="menu")
     # Debian muestra el menú cuando os-prober detecta otro sistema.
-    dual_boot = re.search(
-        r'### BEGIN /etc/grub.d/30_os-prober ###(.*?)### END /etc/grub.d/30_os-prober ###',
-        config, re.DOTALL)
+    dual_boot = OS_PROBER_SECTION.search(config)
     if dual_boot and re.search(r"^set timeout_style=menu$", dual_boot[1], re.MULTILINE):
         settings["GRUB_TIMEOUT_STYLE"] = "menu"
         fallback = re.search(r'if \[ "\$\{timeout\}" = 0 \]; then\s+set timeout=(\d+)', dual_boot[1])
@@ -247,8 +249,12 @@ def manage(defaults, config, regenerate, action, request=None):
     disabled = os_prober_disabled(defaults)
     if disabled is not None:
         effective["GRUB_DISABLE_OS_PROBER"] = "true" if disabled else "false"
+    ayusos_fallback = any(entry["id"].startswith("aio-ayusos-") for entry in entries)
+    probed = OS_PROBER_SECTION.search(generated)
     return {"entries": entries, "settings": values, "effective": effective,
             "revision": revision, "overridden": overridden, "legacy": migrating,
+            "os_prober_has_entries": ayusos_fallback or bool(
+                probed and re.search(r"^\s*menuentry ", probed[1], re.MULTILINE)),
             "os_prober_installed": OS_PROBER.exists()}
 
 
