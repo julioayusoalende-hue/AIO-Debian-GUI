@@ -4,7 +4,6 @@ Este módulo se instala como extensión de aio-debian-gui; el core no conoce
 nada de AyusOS. Los métodos se enlazan a la ventana principal en install().
 """
 
-import os
 import subprocess
 import threading
 
@@ -64,6 +63,8 @@ class AyusOSPagesMixin:
         self.ayusos_check_btn = Gtk.Button(label=traducir("Comprobar actualizaciones"))
         self.ayusos_check_btn.connect("clicked", self._ayusos_check_updates)
         caja.pack_start(self.ayusos_check_btn, False, False, 0)
+        caja.pack_start(etiqueta(
+            "Al comprobar se actualizan los índices APT con autorización de administrador."), False, False, 0)
 
         contenido.pack_start(tarjeta, False, False, 0)
 
@@ -483,8 +484,12 @@ class AyusOSPagesMixin:
                 import json
 
                 from .aio_core import ayusos_update
+                refresh = subprocess.run(self.comando_refresco_diagnostico(), stdin=subprocess.DEVNULL,
+                                         capture_output=True, text=True, timeout=180)
+                if refresh.returncode:
+                    raise RuntimeError(refresh.stderr.strip() or traducir("No se completó la autorización o la operación."))
                 result = json.loads(ayusos_update.cli_check_updates())
-            except (OSError, ValueError, RuntimeError, ImportError) as exc:
+            except (OSError, ValueError, RuntimeError, ImportError, subprocess.SubprocessError) as exc:
                 GLib.idle_add(self._ayusos_check_done, False, str(exc))
             else:
                 GLib.idle_add(self._ayusos_check_done, True, result)

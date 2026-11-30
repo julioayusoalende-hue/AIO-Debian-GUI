@@ -83,3 +83,14 @@ La clave del navegador puede ser compartida por varios perfiles. Si cambiarla pe
 **Firefox:** se conservan conjuntamente las contraseñas y su archivo de claves. Si usabas una contraseña principal de Firefox, sigue siendo necesaria después de restaurar. La copia de marcadores de Firefox incluye su historial, porque se almacenan en la misma base de datos.
 
 Antes de restaurar, AiO crea una copia cifrada del estado anterior en la carpeta `recuperacion-navegador`, junto al archivo elegido, usando la misma contraseña de la operación. Puedes recuperarla desde **Restaurar datos del navegador**. Si una escritura falla, la app intenta reponer automáticamente los archivos y la clave anteriores y comunica si es necesaria una recuperación manual. Conserva esta copia hasta comprobar los datos en el navegador.
+
+## Recuperación del canal de actualizaciones de AyusOS
+
+AiO y AyusOS Control Centre **1.6.12** instalan la clave pública renovada de AyusOS desde el repositorio APT firmado de AiO. Al configurar el paquete, la integración añade esa clave al llavero existente y migra los canales oficiales `apt-stable` y `apt-stable-v2` a **apt-stable-v3**. No se desactiva la validación de firmas. Se mantiene la ruta del llavero que exige el actualizador instalado y se conservan las claves anteriores.
+
+1. Actualiza primero **AiO y AyusOS Control Centre a 1.6.12 o posterior** mediante el canal estable de AiO.
+2. Cierra y vuelve a abrir el Centro de Control de AyusOS.
+3. Abre **Actualizar AyusOS → Comprobar actualizaciones**. Se pedirá autorización para actualizar los índices APT.
+4. Instala **AyusOS 1.5.1** desde el actualizador. Incluye los accesos «Actualización de paquetes» y «Gestor de software», con sus iconos, y conserva la instantánea previa de Timeshift del proceso habitual.
+
+La migración guarda el canal y el llavero anteriores con el sufijo `.pre-v3` y no reescribe automáticamente repositorios personalizados, enlaces simbólicos ni configuraciones que omiten la verificación de firmas. La clave privada no se distribuye en los paquetes ni se instala en los equipos de los usuarios.

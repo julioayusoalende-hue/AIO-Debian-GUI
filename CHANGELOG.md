@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.6.12
+
+- La integración de AyusOS migra los canales oficiales antiguos al nuevo canal v3 mediante el paquete firmado de AiO. Conserva las claves anteriores, mantiene la verificación de firmas y guarda la configuración previa.
+- Comprobar actualizaciones de AyusOS refresca los índices APT con autorización antes de consultar versiones, para detectar las nuevas correcciones del sistema.
+
 ## 1.6.11
 
 - AyusOS puede abrir el mantenimiento estándar desde «Actualización de paquetes» y consultar un resumen final con operaciones completadas, fallidas y no ejecutadas. «Gestor de software» abre directamente la gestión de aplicaciones.

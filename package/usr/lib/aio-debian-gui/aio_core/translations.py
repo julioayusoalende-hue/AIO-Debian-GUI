@@ -2665,3 +2665,9 @@ TRADUCCIONES['en']["Actualización de paquetes"] = 'Package updates'
 TRADUCCIONES['fr']["Actualización de paquetes"] = 'Mise à jour des paquets'
 
 TRADUCCIONES['zh']["Actualización de paquetes"] = '软件包更新'
+
+TRADUCCIONES['en']['Al comprobar se actualizan los índices APT con autorización de administrador.'] = 'Checking refreshes APT indexes with administrator authorization.'
+
+TRADUCCIONES['fr']['Al comprobar se actualizan los índices APT con autorización de administrador.'] = 'La vérification actualise les index APT avec une autorisation administrateur.'
+
+TRADUCCIONES['zh']['Al comprobar se actualizan los índices APT con autorización de administrador.'] = '检查时将通过管理员授权刷新 APT 索引。'
