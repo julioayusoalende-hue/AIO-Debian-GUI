@@ -156,13 +156,12 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 1.6.14
+- version: 1.6.15
   type: stable
   unix-timestamp: 1795996800
   description:
     C: >-
-      <ul><li>Apps recomendadas incorpora Cámara de GNOME, Kamoso, Baobab e Impression con sus iconos.</li><li>El Centro de
-      Control de AyusOS incluye los fondos Pliegues claro y oscuro y los registra como pareja en GNOME.</li></ul>
+      <ul><li>Backup añade accesos a la exportación nativa de Chrome para guardar contraseñas en CSV y marcadores en HTML.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none
