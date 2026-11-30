@@ -86,7 +86,7 @@ NOTAS_VERSION = os.path.normpath(
 )
 
 # Versión embebida en tiempo de compilación (inyectada por build-deb.sh)
-AIO_DEBIAN_GUI_VERSION = "1.6.15"
+AIO_DEBIAN_GUI_VERSION = "1.6.16"
 
 RECOMMENDED_ICON_DIR = os.path.normpath(
     os.path.join(os.path.dirname(__file__), "../share/aio-debian-gui/recommended-icons")
@@ -3108,8 +3108,6 @@ class VentanaPrincipal(Gtk.Window):
             ), self._accion_escritorio),
             ("Navegador web", "web-browser-symbolic",
              "Copias cifradas de marcadores y contraseñas de Chrome, Chromium, Brave y Firefox.", (
-                ("chrome-passwords", "Exportar contraseñas de Chrome (CSV)", "document-save-symbolic"),
-                ("chrome-bookmarks", "Exportar marcadores de Chrome (HTML)", "document-save-symbolic"),
                 ("browser-backup", "Copiar datos del navegador", "document-save-symbolic"),
                 ("browser-restore", "Restaurar datos del navegador", "document-revert-symbolic"),
             ), self._accion_navegador),
@@ -3431,9 +3429,6 @@ class VentanaPrincipal(Gtk.Window):
         if (self.backup_action_in_progress or self.en_curso or self.diagnostico_en_curso
                 or self.comprobando_actualizacion or self.programando):
             return
-        if accion in ("chrome-passwords", "chrome-bookmarks"):
-            self._abrir_exportador_chrome(accion)
-            return
         perfiles = core_browser_backup.discover()
         if not perfiles:
             self._mensaje(Gtk.MessageType.INFO, "Navegador web",
@@ -3527,33 +3522,6 @@ class VentanaPrincipal(Gtk.Window):
         self._actualizar_sensibilidad()
         threading.Thread(target=self._procesar_navegador,
                          args=(accion, seleccionado, componentes, ruta, contrasena), daemon=True).start()
-
-    def _abrir_exportador_chrome(self, accion):
-        if accion == "chrome-passwords":
-            uri = "chrome://password-manager/settings"
-            instrucciones = (
-                "En tu perfil de Chrome, usa «Exportar contraseñas». El archivo CSV contiene las contraseñas sin cifrar."
-            )
-        else:
-            uri = "chrome://bookmarks/"
-            instrucciones = "En el gestor de marcadores de Chrome, abre el menú de tres puntos y elige «Exportar marcadores»."
-
-        titulo = "No se pudo abrir Google Chrome."
-        for desktop_id in ("google-chrome.desktop", "com.google.Chrome.desktop"):
-            chrome = Gio.DesktopAppInfo.new(desktop_id)
-            if chrome is None:
-                continue
-            try:
-                if chrome.launch_uris([uri], None):
-                    mensaje = traducir(instrucciones)
-                    self.backup_status.set_text(mensaje)
-                    if hasattr(self, "backup_live"):
-                        anunciar_live_region(self.backup_live, mensaje)
-                    return
-            except GLib.Error:
-                continue
-        alternativa = traducir("Abre el perfil que quieras exportar en Google Chrome y pega esta dirección en la barra.")
-        self._mensaje(Gtk.MessageType.INFO, titulo, f"{alternativa}\n\n{uri}\n\n{traducir(instrucciones)}")
 
     def _procesar_navegador(self, accion, perfil, componentes, ruta, contrasena, preparados=None):
         try:

@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.6.16
+
+- La copia cifrada del navegador incluye las transacciones confirmadas que siguen en el WAL de SQLite. Al restaurar se conserva una copia cifrada del estado anterior.
+- Se retiran los dos botones de exportación de Chrome de la pestaña Backup.
+
 ## 1.6.15
 
 - Backup añade accesos a la exportación nativa de Chrome para guardar contraseñas en CSV y marcadores en HTML.

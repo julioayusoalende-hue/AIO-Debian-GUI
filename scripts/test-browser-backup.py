@@ -22,8 +22,8 @@ from aio_core import browser_secrets
 DISCOVER = backup.discover
 
 
-def key(value=b"test-browser-key"):
-    return {"attributes": {"application": "chromium",
+def key(value=b"test-browser-key", application="chromium"):
+    return {"attributes": {"application": application,
                            "xdg:schema": "chrome_libsecret_os_crypt_password_v2"},
             "value": base64.b64encode(value).decode("ascii")}
 
@@ -130,10 +130,72 @@ class BrowserBackupTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "enlaces simbólicos"):
             backup.snapshot(self.profile, ["bookmarks"])
 
-    def test_uncheckpointed_wal_is_rejected(self):
+    def test_empty_wal_does_not_block_copy(self):
         self.login(self.profile.path / "Login Data")
         (self.profile.path / "Login Data-wal").touch()
-        with self.assertRaisesRegex(ValueError, "Abre y cierra"):
+        self.assertTrue(backup.has_passwords(backup.snapshot(self.profile, ["passwords"])))
+
+    def test_empty_wal_does_not_block_restore_preparation(self):
+        self.login(self.profile.path / "Login Data")
+        wal = self.profile.path / "Login Data-wal"
+        wal.touch()
+        backup.settle_restore_databases(self.profile, {"Login Data"})
+        self.assertFalse(wal.exists())
+
+    def leave_committed_wal(self, destination):
+        source = self.root / "browser-database"
+        with closing(sqlite3.connect(source)) as conn:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA wal_autocheckpoint=0")
+            conn.execute("CREATE TABLE logins (password_value BLOB)")
+            conn.execute("INSERT INTO logins VALUES (?)", (b"v11committed-in-wal",))
+            conn.commit()
+            shutil.copyfile(source, destination)
+            shutil.copyfile(str(source) + "-wal", str(destination) + "-wal")
+
+    def password_rows(self, data):
+        path = self.root / "verify-passwords.sqlite"
+        path.write_bytes(data)
+        with closing(sqlite3.connect(path)) as conn:
+            return conn.execute("SELECT password_value FROM logins").fetchall()
+
+    @unittest.skipUnless(shutil.which("gpg"), "gnupg is required")
+    def test_encrypted_copy_includes_committed_rows_from_wal(self):
+        profile = self.make_profile(self.home / ".config/google-chrome/Default", "chrome")
+        keyring = MemoryKeyring([key(application="chrome")])
+        path = profile.path / "Login Data"
+        wal = profile.path / "Login Data-wal"
+        self.leave_committed_wal(path)
+        original_files = (path.read_bytes(), wal.read_bytes())
+
+        backup.backup(profile, ["passwords"], self.out, self.password, keyring)
+        meta, files = backup.read(self.out, self.password)
+
+        self.assertEqual(self.password_rows(files["Login Data"]), [(b"v11committed-in-wal",)])
+        self.assertEqual(meta["keys"], [key(application="chrome")])
+        self.assertEqual(keyring.calls, [("export", "chrome")])
+        self.assertEqual((path.read_bytes(), wal.read_bytes()), original_files)
+        self.assertFalse((profile.path / "Login Data-shm").exists())
+
+    @unittest.skipUnless(shutil.which("gpg"), "gnupg is required")
+    def test_restore_with_pending_wal_keeps_previous_records_in_recovery(self):
+        meta, files = self.data()
+        path = self.profile.path / "Login Data"
+        self.leave_committed_wal(path)
+
+        recovery = backup.restore(self.profile, meta, files, ["passwords"], self.password,
+                                  self.root / "recovery", self.keyring)
+
+        _, before = backup.read(recovery, self.password)
+        self.assertEqual(self.password_rows(before["Login Data"]), [(b"v11committed-in-wal",)])
+        self.assertEqual(self.password_rows(path.read_bytes()), [(b"v11encrypted",)])
+        self.assertFalse((self.profile.path / "Login Data-wal").exists())
+
+    def test_copy_rejects_symlinked_sidecar(self):
+        path = self.profile.path / "Login Data"
+        self.login(path)
+        (self.profile.path / "Login Data-wal").symlink_to(self.root / "outside")
+        with self.assertRaisesRegex(ValueError, "enlaces simbólicos"):
             backup.snapshot(self.profile, ["passwords"])
 
     def test_firefox_requires_matching_key_file(self):

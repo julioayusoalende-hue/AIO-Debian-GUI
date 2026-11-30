@@ -8,6 +8,7 @@ import sqlite3
 import stat
 import subprocess
 import tempfile
+import time
 import zipfile
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
@@ -21,6 +22,8 @@ FIREFOX = {"bookmarks": ("places.sqlite", "favicons.sqlite"),
            "passwords": ("logins.json", "key4.db")}
 CHROMIUM = {"bookmarks": ("Bookmarks", "Bookmarks.bak"),
             "passwords": ("Login Data", "Login Data For Account")}
+SQLITE_FILES = {*FIREFOX["bookmarks"], "key4.db", *CHROMIUM["passwords"]}
+SQLITE_SIDECARS = ("-wal", "-shm", "-journal")
 APPLICATIONS = {"chrome": "chrome", "chromium": "chromium", "brave": "brave"}
 LABELS = {"chrome": "Google Chrome", "chromium": "Chromium", "brave": "Brave", "firefox": "Firefox"}
 
@@ -119,18 +122,51 @@ def bounded_read(path, limit=LIMIT):
     return data
 
 
+def sqlite_sidecars(path):
+    return [sidecar for suffix in SQLITE_SIDECARS
+            if (sidecar := safe(path.with_name(path.name + suffix))).exists()]
+
+
+def snapshot_sqlite(path, sidecars, limit):
+    # SQLite can recover the copy without writing to the original browser profile.
+    # The shared-memory index is transient and SQLite rebuilds it from the WAL.
+    with tempfile.TemporaryDirectory(prefix="aio-browser-sqlite-") as directory:
+        staged = Path(directory) / path.name
+        remaining = limit
+        for source in (path, *sidecars):
+            if source.name == path.name + "-shm":
+                continue
+            remaining -= (staged.parent / source.name).write_bytes(bounded_read(source, remaining))
+        deadline = time.monotonic() + 5
+        try:
+            with closing(sqlite3.connect(staged, timeout=1)) as source, \
+                 closing(sqlite3.connect(":memory:")) as target:
+                source.execute("PRAGMA trusted_schema=OFF")
+                page_size = source.execute("PRAGMA page_size").fetchone()[0]
+
+                def check_size(_status, _remaining, total):
+                    if page_size * total > limit:
+                        raise ValueError("La copia del navegador supera el tamaño permitido.")
+                    if time.monotonic() > deadline:
+                        raise ValueError("La base de datos del navegador tardó demasiado en copiarse.")
+
+                source.backup(target, pages=128, progress=check_size)
+                return target.serialize()
+        except sqlite3.Error as exc:
+            raise ValueError(f"No se pudo leer la base de datos del navegador «{path.name}».") from exc
+
+
 def snapshot(profile, components):
     ensure_closed(profile)
     result = {}
+    remaining = LIMIT
     for name in sorted(fields(profile, components)):
         path = safe(profile.path / name)
         if path.exists():
-            # Never restore a database underneath an uncheckpointed WAL.
-            if any((profile.path / (name + suffix)).exists() for suffix in ("-wal", "-shm", "-journal")):
-                raise ValueError("Abre y cierra el navegador para completar sus bases de datos antes de continuar.")
-            result[name] = bounded_read(path)
-    if sum(map(len, result.values())) > LIMIT:
-        raise ValueError("La copia del navegador supera el tamaño permitido.")
+            sidecars = sqlite_sidecars(path) if name in SQLITE_FILES else []
+            data = snapshot_sqlite(path, sidecars, remaining) if sidecars else bounded_read(path, remaining)
+            result[name] = data
+            remaining -= len(data)
     if profile.browser == "firefox" and "passwords" in components:
         if "logins.json" in result and "key4.db" not in result:
             raise ValueError("Falta la clave de Firefox (key4.db); no se pueden copiar las contraseñas.")
@@ -328,6 +364,31 @@ def check_other_profiles(profile, incoming, existing, changing_state=False):
                                  "Usa una instalación sin otros perfiles o restaura solo los marcadores.")
 
 
+def settle_restore_databases(profile, names):
+    # SQLite must finish the previous transactions before the main file is replaced.
+    # Changing the journal mode also lets SQLite remove its own WAL and shared index.
+    for name in sorted(names & SQLITE_FILES):
+        path = safe(profile.path / name)
+        if not sqlite_sidecars(path):
+            continue
+        error = f"No se pudo preparar «{name}» para restaurarla. Se conserva la copia de recuperación."
+        try:
+            with closing(sqlite3.connect(path.as_uri() + "?mode=rw", uri=True, timeout=1)) as connection:
+                connection.execute("PRAGMA trusted_schema=OFF")
+                mode = connection.execute("PRAGMA journal_mode=DELETE").fetchone()[0]
+        except sqlite3.Error as exc:
+            raise ValueError(error) from exc
+        remaining = sqlite_sidecars(path)
+        if mode != "delete" or any(
+            not stat.S_ISREG(info.st_mode) or info.st_size
+            for info in (sidecar.stat() for sidecar in remaining)
+        ):
+            raise ValueError(error)
+        # A database already in DELETE mode can retain empty files from an earlier run.
+        for sidecar in remaining:
+            sidecar.unlink()
+
+
 def restore(profile, meta, files, components, password, recovery_dir,
             secrets_factory=browser_secrets.SecretService):
     validate(meta, files)
@@ -358,6 +419,8 @@ def restore(profile, meta, files, components, password, recovery_dir,
             else:
                 state.pop("os_crypt", None)
             new_state = json.dumps(state).encode("utf-8")
+        ensure_closed(profile)
+        settle_restore_databases(profile, wanted)
         ensure_closed(profile)
         changed, touched_keys = [], False
         try:
