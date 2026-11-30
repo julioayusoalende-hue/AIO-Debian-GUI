@@ -195,12 +195,16 @@ with patch.object(app.Vte.Terminal, 'copy_clipboard_format') as copiar, \
         config = Path(directorio) / 'fastfetch/config.jsonc'
         config.parent.mkdir()
         config.write_text('// Configuración anterior\n', encoding='utf-8')
-        menu = ventana.btn_comandos_terminal.get_popover().get_child()
+        menu = ventana.btn_comandos_terminal.get_popover().get_child().get_child().get_child()
         elementos = menu.get_children()
         assert [getattr(item, 'get_label', lambda: None)() for item in elementos[:-1]] == [
             'Limpiar', None, 'Fastfetch', 'Fastfetch', 'Aplicar diseño de Fastfetch',
             'Restaurar diseño anterior de Fastfetch', None, 'Sistema',
-            'Abrir archivos como administrador', 'Análisis del arranque', 'Htop', 'Btop',
+            'Abrir archivos como administrador', 'Análisis del arranque', 'Htop', 'Btop', 'sudo update-grub',
+            None, 'Diagnóstico', 'systemctl --failed', 'journalctl -b -p err --no-pager',
+            None, 'Almacenamiento', 'df -h', 'lsblk -f',
+            None, 'Paquetes', 'sudo dpkg --audit', 'apt list --upgradable',
+            None, 'Red', 'ip -br address',
         ]
         separador, aplicar, restaurar = elementos[1], elementos[4], elementos[5]
         assert isinstance(elementos[6], Gtk.Separator)
@@ -1605,7 +1609,9 @@ with patch.object(app, 'formato_actualizacion', return_value='flatpak'):
                 assert present.call_count == 2
             w.terminal.feed_child(b'printf "%s%s\\n" AIO_DETACHED_ "$AIO_DOCK_STATE"\n')
             assert terminal_contains('AIO_DETACHED_preserved')
-            assert list(w.terminal_buttons) == ['clear', 'fastfetch', 'nautilus', 'arranque', 'htop', 'btop']
+            assert list(w.terminal_buttons) == ['clear', 'fastfetch', 'nautilus', 'arranque', 'htop', 'btop', 'update-grub',
+                'systemctl --failed', 'journalctl -b -p err --no-pager', 'df -h', 'lsblk -f',
+                'sudo dpkg --audit', 'apt list --upgradable', 'ip -br address']
             assert not w.btn_comandos_terminal.get_label()
             assert w.btn_comandos_terminal.get_image().get_icon_name()[0] == 'view-list-symbolic'
             assert w.btn_comandos_terminal.get_image().get_icon_name()[0] != w.btn_terminal_cabecera.get_image().get_icon_name()[0]
@@ -1617,7 +1623,7 @@ with patch.object(app, 'formato_actualizacion', return_value='flatpak'):
                        for button in (*w.terminal_buttons.values(), w.terminal_restart))
             assert w.boton_separar_terminal.get_parent() == w.btn_comandos_terminal.get_parent()
             assert all(not isinstance(button, Gtk.Button) or button.get_label() != 'Copiar'
-                       for button in command_menu.get_child().get_children())
+                       for button in command_menu.get_child().get_child().get_child().get_children())
             w.btn_comandos_terminal.set_active(True)
             settle()
             assert command_menu.get_mapped()

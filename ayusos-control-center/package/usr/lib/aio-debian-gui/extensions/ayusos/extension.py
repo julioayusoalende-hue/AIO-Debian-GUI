@@ -45,6 +45,9 @@ class Extension:
     def header_logo(self, size):
         return logo_cabecera(size) if es_ayusos() else None
 
+    def show_system_in_header(self):
+        return False if es_ayusos() else None
+
     def system_name(self, datos):
         return traducir("AyusOS Linux") if es_ayusos() else None
 

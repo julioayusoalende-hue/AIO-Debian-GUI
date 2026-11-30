@@ -2595,3 +2595,9 @@ TRADUCCIONES["zh"].update({
     "Actualización AyusOS": "AyusOS 更新",
     "Instantáneas de Timeshift": "Timeshift 快照",
 })
+
+TRADUCCIONES['en'].update({'Almacenamiento': 'Storage', 'Paquetes': 'Packages', 'Red': 'Network'})
+
+TRADUCCIONES['fr'].update({'Almacenamiento': 'Stockage', 'Paquetes': 'Paquets', 'Red': 'Réseau'})
+
+TRADUCCIONES['zh'].update({'Almacenamiento': '存储', 'Paquetes': '软件包', 'Red': '网络'})

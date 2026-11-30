@@ -1620,6 +1620,9 @@ class VentanaPrincipal(Gtk.Window):
         principal.pack_start(self.etiqueta_canal_actualizaciones, False, False, 0)
         titulo.pack_start(principal, False, False, 0)
 
+        if not self._extension_value("show_system_in_header", True):
+            return titulo
+
         sistema = Gtk.Box(spacing=5, halign=Gtk.Align.CENTER)
         nombre_base = {"debian": "Debian", "ubuntu": "Ubuntu"}.get(
             self.datos_anfitrion.get("ID"),
@@ -2525,6 +2528,30 @@ class VentanaPrincipal(Gtk.Window):
                              ("arranque", "Análisis del arranque"), ("htop", "Htop"), ("btop", "Btop")):
             callback = self._comprobar_monitor if clave in ("btop", "htop") else self._ejecutar_acceso_terminal
             self.terminal_buttons[clave] = agregar_comando(texto, callback, clave)
+
+        self.terminal_buttons["update-grub"] = agregar_comando(
+            "sudo update-grub", self._insertar_comando_terminal, "sudo update-grub")
+
+        for categoria, lista in (
+            ("Diagnóstico", ("systemctl --failed", "journalctl -b -p err --no-pager")),
+            ("Almacenamiento", ("df -h", "lsblk -f")),
+            ("Paquetes", ("sudo dpkg --audit", "apt list --upgradable")),
+            ("Red", ("ip -br address",)),
+        ):
+            agregar_categoria(categoria)
+            for comando in lista:
+                self.terminal_buttons[comando] = agregar_comando(
+                    comando, self._insertar_comando_terminal, comando)
+
+        # Mantener todos los accesos disponibles en pantallas pequeñas.
+        popover.remove(comandos)
+        scroll_comandos = Gtk.ScrolledWindow()
+        scroll_comandos.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll_comandos.set_max_content_height(460)
+        scroll_comandos.set_propagate_natural_height(True)
+        scroll_comandos.add(comandos)
+        popover.add(scroll_comandos)
+        scroll_comandos.show_all()
 
         self.boton_separar_terminal = Gtk.Button(label=traducir("Separar terminal"))
         self.boton_separar_terminal.connect("clicked", self._alternar_ventana_terminal)
@@ -3800,6 +3827,14 @@ class VentanaPrincipal(Gtk.Window):
 
         visor.spawn_async(Vte.PtyFlags.DEFAULT, None, argv, None, GLib.SpawnFlags.SEARCH_PATH,
                           None, None, -1, None, iniciado, None)
+
+    def _insertar_comando_terminal(self, _boton, comando):
+        if not self.terminal_started:
+            self.terminal_status.set_text(traducir("La sesión de terminal ha terminado."))
+            return
+        self.vistas_terminal.set_visible_child_name("bash")
+        self.terminal.feed_child(comando.encode("utf-8"))
+        self.terminal.grab_focus()
 
     def _ejecutar_acceso_terminal(self, boton, clave):
         comandos = {

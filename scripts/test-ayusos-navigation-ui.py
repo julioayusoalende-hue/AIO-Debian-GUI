@@ -60,6 +60,12 @@ for es_ayusos in (False, True):
              patch.dict(window_type._actualizar_detalles_sistema.__globals__, {
                  "informacion_sistema": lambda nombre: ([("Sistema operativo", nombre)], ""),
              }):
+            header = window._titulo_cabecera()
+            assert len(header.get_children()) == 1
+            principal = header.get_children()[0]
+            assert principal.get_children()[0].get_accessible().get_name() == "Logotipo de AyusOS Linux"
+            assert principal.get_children()[1].get_text() == "Centro de Control de AyusOS"
+            assert window.get_title() == "Centro de Control de AyusOS"
             window.btn_detalles_sistema.clicked()
             context = GLib.MainContext.default()
             limite = time.monotonic() + 3
