@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.6.11
+
+- En AyusOS, la cabecera conserva la marca y versión de la aplicación y omite la línea con el nombre y versión del sistema. Debian y Ubuntu mantienen su identificación.
+- La consola incorpora sudo update-grub y siete comandos de diagnóstico, almacenamiento, paquetes y red, preparados para revisar y ejecutar con Enter.
+- El menú de comandos permite desplazarse para acceder a todas las opciones en pantallas pequeñas.
+
 ## 1.6.10
 
 - Inicio puede añadir al menú de GRUB otras instalaciones de AyusOS con raíz en el subvolumen Btrfs `@` cuando la detección está activada.
