@@ -79,6 +79,17 @@ for version in ('24.04', '26.04', '26.10'):
                       return_value={'ID': 'ubuntu', 'VERSION_ID': version}):
         window = app.VentanaPrincipal({'idioma': 'es', 'tema': 'claro', 'modo_simple': False})
         assert window.distribucion == 'ubuntu'
+        omitidas = {'gnome-ext-appindicator', 'gnome-ext-blur-shell',
+                    'gnome-ext-dash-to-dock', 'gnome-ext-tiling-shell'}
+        assert omitidas.isdisjoint(window.switches)
+        assert omitidas.isdisjoint(window._pasos_seleccionados())
+        for task in omitidas:
+            assert not window._visible(task)
+        with patch.object(window, 'gnome_presente', True):
+            assert window._visible('gnome-ext-caffeine')
+            with patch.object(window, 'datos_anfitrion', {'ID': 'debian'}):
+                assert all(window._visible(task) for task in omitidas)
+
         assert window.get_icon_name() == 'aio-debian-gui-ubuntu'
         assert window.btn_preferencias_menu.get_sensitive()
         with patch.object(Gtk.Dialog, 'run', return_value=Gtk.ResponseType.CANCEL) as run:

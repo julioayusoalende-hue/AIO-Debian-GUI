@@ -5505,6 +5505,10 @@ class VentanaPrincipal(Gtk.Window):
         self.recommended_retry.set_sensitive(recomendaciones_disponibles and hay_fallidas)
 
     def _visible(self, pid):
+        if self.datos_anfitrion.get("ID") == "ubuntu" and pid in (
+                "gnome-ext-appindicator", "gnome-ext-blur-shell",
+                "gnome-ext-dash-to-dock", "gnome-ext-tiling-shell"):
+            return False
         if pid in ("snap-update", "clean-snap"):
             return self.snapd_presente
         if pid in ("backports-kernel-mesa", "revertir-backports"):
