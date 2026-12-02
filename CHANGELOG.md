@@ -2,6 +2,9 @@
 
 ## 1.6.18
 
+**¡AiO da la bienvenida a Ubuntu 26.10!** Esta versión estrena compatibilidad con Ubuntu 26.10: mantenimiento, gestor de software, Preferencias y diagnóstico, con un icono propio en morado y naranja. Ubuntu se suma a Debian y AyusOS con una identidad visual adaptada a sus colores.
+
+
 - En Ubuntu, el lanzador y las ventanas utilizan una variante morada y naranja del icono de AiO.
 - Se reconoce Ubuntu 26.10 en la interfaz, el asistente y el programador, desbloqueando también la pestaña del gestor de software. HWE permanece limitado a Ubuntu LTS.
 - Preferencias permanece accesible en sistemas no reconocidos sin habilitar operaciones administrativas.

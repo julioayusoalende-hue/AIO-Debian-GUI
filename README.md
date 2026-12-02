@@ -72,6 +72,8 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ### Lo nuevo en la 1.6.18
 
+**¡Nueva compatibilidad con Ubuntu 26.10!** AiO reconoce esta versión y estrena su icono morado y naranja. Ya puedes acceder a Preferencias y al gestor de software sin el bloqueo de la detección anterior.
+
 - Ubuntu 26.10 se reconoce correctamente: Preferencias y el gestor de software dejan de aparecer bloqueados por la detección de distribución.
 - Se instala el enlace Cairo necesario para los indicadores del diagnóstico.
 - Ubuntu utiliza un icono de AiO morado y naranja en el lanzador y las ventanas.
