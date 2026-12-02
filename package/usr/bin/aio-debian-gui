@@ -5439,8 +5439,10 @@ class VentanaPrincipal(Gtk.Window):
             self.btn_actualizar.set_sensitive(disponible and not self.comprobando_actualizacion
                                              and formato_actualizacion() in ("deb", "flatpak", "appimage"))
         self.chk_sin_contrasena.set_sensitive(disponible and not self.consultando_estados)
-        self.btn_menu.set_sensitive(disponible)
-        self.btn_preferencias_menu.set_sensitive(disponible)
+        self.btn_menu.set_sensitive(True)
+        self.btn_preferencias_menu.set_sensitive(
+            not self.en_curso and not self.comprobando_actualizacion
+            and not self.programando and not operation_coordinator.busy())
         self.btn_programar.set_sensitive(disponible)
         self.btn_borrar.set_sensitive(not self.en_curso)
         if self.btn_actualizar_diagnostico is not None:
@@ -5507,7 +5509,8 @@ class VentanaPrincipal(Gtk.Window):
         if pid == "nvidia-driver":
             return self.distribucion == "debian"
         if pid == "ubuntu-hwe":
-            return self.distribucion == "ubuntu"
+            return (self.distribucion == "ubuntu"
+                    and self.datos_anfitrion.get("VERSION_ID") in ("24.04", "26.04"))
         if pid in ("flatpak-update", "clean-flatpak"):
             return self.flatpak_presente
         if pid == "flatpak-setup":

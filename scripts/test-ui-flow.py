@@ -73,6 +73,26 @@ assert ventana_operaciones.pagina_software.get_sensitive()
 ventana_operaciones.destroy()
 
 
+# Ubuntu intermedia mantiene las operaciones comunes sin ofrecer HWE de LTS.
+for version in ('24.04', '26.04', '26.10'):
+    with patch.object(app, 'datos_distribucion_anfitrion',
+                      return_value={'ID': 'ubuntu', 'VERSION_ID': version}):
+        window = app.VentanaPrincipal({'idioma': 'es', 'tema': 'claro', 'modo_simple': False})
+        assert window.distribucion == 'ubuntu'
+        assert window.btn_preferencias_menu.get_sensitive()
+        with patch.object(Gtk.Dialog, 'run', return_value=Gtk.ResponseType.CANCEL) as run:
+            window._abrir_preferencias(None)
+            run.assert_called_once()
+        assert window._visible('ubuntu-hwe') is (version != '26.10')
+        assert window.grub_pagina.get_sensitive()
+        window.destroy()
+with patch.object(app, 'datos_distribucion_anfitrion', return_value={'ID': 'unsupported'}):
+    window = app.VentanaPrincipal({'idioma': 'es', 'tema': 'claro', 'modo_simple': False})
+    assert window.btn_menu.get_sensitive() and window.btn_preferencias_menu.get_sensitive()
+    assert not window.btn_iniciar.get_sensitive()
+    window.destroy()
+
+
 for distro, version, expected in (
     ('debian', '13', ['appimage']),
     ('ubuntu', '24.04', ['appimage']),
@@ -1294,7 +1314,9 @@ inicio, fin = w.buf.get_bounds()
 assert 'error registrado en modo simple' in w.buf.get_text(inicio, fin, True)
 w.destroy()
 
-w = app.VentanaPrincipal({'idioma': 'es', 'tema': 'claro', 'modo_simple': False})
+with patch.object(app, 'datos_distribucion_anfitrion',
+                  return_value={'ID': 'ubuntu', 'VERSION_ID': '26.10'}):
+    w = app.VentanaPrincipal({'idioma': 'es', 'tema': 'claro', 'modo_simple': False})
 w.show_all()
 settle()
 

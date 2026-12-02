@@ -187,7 +187,7 @@ leer_distribucion() {
         debian|ayusos) printf '%s\n' debian ;;
         ubuntu)
           case "${VERSION_ID:-}" in
-            24.04|26.04) printf '%s\n' ubuntu ;;
+            24.04|26.04|26.10) printf '%s\n' ubuntu ;;
             *) return 1 ;;
           esac
           ;;
@@ -199,7 +199,7 @@ leer_distribucion() {
 distribucion_soportada() {
     local id
     id=$(leer_distribucion) || {
-        err "Este sistema no es Debian, AyusOS Linux ni Ubuntu 24.04/26.04 LTS. Se han bloqueado las operaciones administrativas."
+        err "Este sistema no es Debian, AyusOS Linux ni Ubuntu 24.04/26.04 LTS o 26.10. Se han bloqueado las operaciones administrativas."
         return 1
     }
     printf '%s\n' "$id"

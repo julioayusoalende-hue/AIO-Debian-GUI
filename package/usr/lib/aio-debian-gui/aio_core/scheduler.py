@@ -150,7 +150,7 @@ def maintenance_distro(values):
     distro = values.get('ID')
     if distro in ('debian', 'ayusos'):
         return 'debian'
-    if distro == 'ubuntu' and values.get('VERSION_ID') in ('24.04', '26.04'):
+    if distro == 'ubuntu' and values.get('VERSION_ID') in ('24.04', '26.04', '26.10'):
         return 'ubuntu'
     return None
 
