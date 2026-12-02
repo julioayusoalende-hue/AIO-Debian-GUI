@@ -86,7 +86,7 @@ NOTAS_VERSION = os.path.normpath(
 )
 
 # Versión embebida en tiempo de compilación (inyectada por build-deb.sh)
-AIO_DEBIAN_GUI_VERSION = "1.6.18"
+AIO_DEBIAN_GUI_VERSION = "1.6.19"
 
 RECOMMENDED_ICON_DIR = os.path.normpath(
     os.path.join(os.path.dirname(__file__), "../share/aio-debian-gui/recommended-icons")
@@ -5505,9 +5505,9 @@ class VentanaPrincipal(Gtk.Window):
         self.recommended_retry.set_sensitive(recomendaciones_disponibles and hay_fallidas)
 
     def _visible(self, pid):
-        if self.datos_anfitrion.get("ID") == "ubuntu" and pid in (
-                "gnome-ext-appindicator", "gnome-ext-blur-shell",
-                "gnome-ext-dash-to-dock", "gnome-ext-tiling-shell"):
+        if pid in ("gnome-ext-appindicator", "gnome-ext-blur-shell",
+                   "gnome-ext-dash-to-dock", "gnome-ext-tiling-shell") and (
+                self.datos_anfitrion.get("ID") == "ubuntu"):
             return False
         if pid in ("snap-update", "clean-snap"):
             return self.snapd_presente

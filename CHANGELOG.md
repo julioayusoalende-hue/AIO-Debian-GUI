@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 1.6.19
 
 - La detección de Flathub comprueba tanto la instalación del sistema como la del usuario; si Flatpak y Flathub ya están disponibles, no ofrece volver a instalarlos.
 
