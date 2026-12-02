@@ -79,6 +79,7 @@ for version in ('24.04', '26.04', '26.10'):
                       return_value={'ID': 'ubuntu', 'VERSION_ID': version}):
         window = app.VentanaPrincipal({'idioma': 'es', 'tema': 'claro', 'modo_simple': False})
         assert window.distribucion == 'ubuntu'
+        assert window.get_icon_name() == 'aio-debian-gui-ubuntu'
         assert window.btn_preferencias_menu.get_sensitive()
         with patch.object(Gtk.Dialog, 'run', return_value=Gtk.ResponseType.CANCEL) as run:
             window._abrir_preferencias(None)

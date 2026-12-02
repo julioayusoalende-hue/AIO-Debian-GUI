@@ -1,6 +1,25 @@
 #!/bin/sh
 set -eu
 
+# Seleccionar la paleta del lanzador sin sustituir el icono de Debian ni Testing.
+if [ "${1:-}" = configure ]; then
+    ID=
+    if [ -r /etc/os-release ]; then
+        . /etc/os-release
+    fi
+    icon=aio-debian-gui
+    if [ "$ID" = ubuntu ]; then
+        icon=aio-debian-gui-ubuntu
+    fi
+    desktop=/usr/share/applications/aio-debian-gui.desktop
+    if [ -f "$desktop" ]; then
+        sed -i -E "s/^Icon=aio-debian-gui(-ubuntu)?$/Icon=$icon/" "$desktop"
+    fi
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+    fi
+fi
+
 # Migrar reglas creadas por versiones anteriores: systemd-tmpfiles deja
 # /etc/polkit-1/rules.d en 0750 root:polkitd y el usuario no puede comprobar
 # el fichero. La copia en /var/lib permite que la GUI mantenga el interruptor.

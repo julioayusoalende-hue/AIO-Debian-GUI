@@ -1487,6 +1487,9 @@ class VentanaPrincipal(Gtk.Window):
 
         self.datos_anfitrion = datos_distribucion_anfitrion()
         self.distribucion = distribucion_anfitrion(self.datos_anfitrion)
+        self.app_icon = ("aio-debian-gui-ubuntu"
+                         if self.datos_anfitrion.get("ID") == "ubuntu"
+                         and APP_ICON_NAME == "aio-debian-gui" else APP_ICON_NAME)
         self.extensions = [
             ext for ext in load_extensions()
             if getattr(ext, "is_active", lambda: True)()
@@ -1666,7 +1669,7 @@ class VentanaPrincipal(Gtk.Window):
         # Marca de la aplicación proporcionada por extensiones (AyusOS, etc.).
         titulo_app = self._extension_value("app_title", "AiO Debian")
         self.set_title(titulo_app)
-        self.set_icon_name(self._extension_value("app_icon", APP_ICON_NAME))
+        self.set_icon_name(self._extension_value("app_icon", self.app_icon))
         logo = self._extension_value("header_logo", None, 24)
         if logo is not None:
             principal.pack_start(logo, False, False, 0)
@@ -6630,7 +6633,7 @@ class VentanaPrincipal(Gtk.Window):
         # (AppImage, Flatpak y Snap). Mostrar el PNG incluido en el paquete.
         icono = os.path.normpath(os.path.join(
             os.path.dirname(__file__),
-            f"../share/icons/hicolor/256x256/apps/{APP_ICON_NAME}.png",
+            f"../share/icons/hicolor/256x256/apps/{self.app_icon}.png",
         ))
         if os.path.isfile(icono):
             try:
