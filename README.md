@@ -6,7 +6,7 @@
 
 ### Tu sistema al día. El control, en tus manos.
 
-Mantenimiento, diagnóstico y copias de configuración para **Debian y Ubuntu LTS**, desde una interfaz gráfica GTK.
+Mantenimiento, diagnóstico y copias de configuración para **Debian y Ubuntu**, desde una interfaz gráfica GTK.
 
 [![Estable](https://img.shields.io/github/v/release/julioayusoalende-hue/AIO-Debian-GUI?label=estable&color=C70036)](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/latest)
 [![Formato DEB](https://img.shields.io/badge/formato-DEB-C70036)](#instalación)
@@ -70,10 +70,11 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 | **Terminal** | Usar Bash, consultar la salida de mantenimiento, copiar y pegar, y aplicar o restaurar el diseño incluido de Fastfetch. |
 | **Preferencias** | Elegir español, inglés, francés o chino, apariencia clara u oscura y una interfaz simple. |
 
-### Lo nuevo en la 1.6.17
+### Lo nuevo en la 1.6.18
 
-- Inicio permite personalizar los nombres de las entradas de GRUB y volver al nombre original.
-- Los cambios se validan antes de guardar el menú, conservan una copia anterior y se reaplican en las actualizaciones habituales de paquetes y kernels.
+- Ubuntu 26.10 se reconoce correctamente: Preferencias y el gestor de software dejan de aparecer bloqueados por la detección de distribución.
+- Se instala el enlace Cairo necesario para los indicadores del diagnóstico.
+- Ubuntu utiliza un icono de AiO morado y naranja en el lanzador y las ventanas.
 
 [Consultar el historial completo →](CHANGELOG.md)
 
@@ -81,7 +82,7 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ### Versión estable
 
-**Recomendada para el uso habitual.** La última estable publicada es **1.6.17**, disponible como paquete **DEB**, junto con `SHA256SUMS`.
+**Recomendada para el uso habitual.** La última estable publicada es **1.6.18**, disponible como paquete **DEB**, junto con `SHA256SUMS`.
 
 **[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/latest)**
 
@@ -97,7 +98,7 @@ En el paquete DEB, selecciona **Testing** en **Preferencias → Canal de actuali
 
 ## Instalación
 
-Compatible con **Debian 12 o superior** y **Ubuntu 24.04/26.04 LTS**. Necesita una sesión gráfica; la programación utiliza systemd. Algunas tareas son específicas de cada distribución.
+Compatible con **Debian 12 o superior** y **Ubuntu 24.04/26.04 LTS y 26.10**. Necesita una sesión gráfica; la programación utiliza systemd. Algunas tareas son específicas de cada distribución.
 
 ### 1. Descarga el DEB
 
@@ -105,10 +106,10 @@ Abre la [última release estable](https://github.com/julioayusoalende-hue/AIO-De
 
 ### 2. Instala el paquete
 
-Para la versión 1.6.17:
+Para la versión 1.6.18:
 
 ```bash
-sudo apt install ./aio-debian-gui_1.6.17_all.deb
+sudo apt install ./aio-debian-gui_1.6.18_all.deb
 ```
 
 APT instala las dependencias y el paquete configura el repositorio firmado del proyecto para futuras actualizaciones.

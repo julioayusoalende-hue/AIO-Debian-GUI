@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.6.18
+
+- En Ubuntu, el lanzador y las ventanas utilizan una variante morada y naranja del icono de AiO.
+- Se reconoce Ubuntu 26.10 en la interfaz, el asistente y el programador, desbloqueando también la pestaña del gestor de software. HWE permanece limitado a Ubuntu LTS.
+- Preferencias permanece accesible en sistemas no reconocidos sin habilitar operaciones administrativas.
+- El paquete instala el enlace Cairo de PyGObject necesario para dibujar los indicadores del diagnóstico.
+
 ## 1.6.17
 
 - Inicio permite editar el nombre de las entradas de GRUB y recuperar su nombre original. Los nombres se guardan por identificador estable y se validan antes de sustituir la configuración, con copia anterior y reversión si falla la regeneración.
