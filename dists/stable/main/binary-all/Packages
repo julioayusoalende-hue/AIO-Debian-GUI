@@ -1,19 +1,19 @@
 Package: aio-debian-gui
-Version: 1:1.6.17
+Version: 1:1.6.18
 Architecture: all
 Maintainer: Julio Ayuso <epdc@msn.com>
-Installed-Size: 1931
-Depends: bash, apt, ca-certificates, libglib2.0-bin, dconf-cli, coreutils, diffutils, grep, sed, util-linux, pciutils, libnotify-bin, needrestart, python3, python3-apt, python3-gi, gir1.2-gtk-3.0, gir1.2-vte-2.91, librsvg2-common, pkexec | policykit-1, flatpak
+Installed-Size: 2348
+Depends: bash, apt, ca-certificates, libglib2.0-bin, dconf-cli, coreutils, diffutils, grep, sed, util-linux, pciutils, libnotify-bin, needrestart, python3, python3-apt, python3-gi, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-vte-2.91, librsvg2-common, pkexec | policykit-1, flatpak
 Recommends: systemd-timesyncd | time-daemon, fwupd, gnupg
 Conflicts: aio-debian (= 1.1.0), aio-debian (= 1.1.1), aio-debian-gui-host
 Breaks: ayusos-control-center (<< 1.4.10)
 Replaces: ayusos-control-center (<< 1.4.10), aio-debian (= 1.1.0), aio-debian (= 1.1.1), aio-debian-gui-host
 Provides: aio-debian-gui-software-manager
-Filename: pool/main/a/aio-debian-gui/aio-debian-gui_1.6.17_all.deb
-Size: 978468
-MD5sum: 64b5ced0aeebbc2deb35c2badac1453b
-SHA1: ebcbc28924768a1c6c924a4e74ba7128d0bb693f
-SHA256: b20d745532b990b0aafa7968fa6a851b2abba1aef3b51cb310038717318abf9c
+Filename: pool/main/a/aio-debian-gui/aio-debian-gui_1.6.18_all.deb
+Size: 1404528
+MD5sum: 6a14645a21a73889484c980a0af250a3
+SHA1: 01bdd5c0be1acad4050143b5f03f9dbc0463dc5b
+SHA256: 01e7ff72d4c75281d97a3f0bca82710329e6d16806011d13d9cae8e01f42f50a
 Section: admin
 Priority: optional
 Homepage: https://github.com/julioayusoalende-hue/AIO-Debian-GUI
@@ -27,16 +27,16 @@ Description: Interfaz gráfica de mantenimiento y configuración para Debian y U
  Este paquete configura el repositorio APT de AiO Debian GUI.
 
 Package: ayusos-control-center
-Version: 1.6.17
+Version: 1.6.18
 Architecture: all
 Maintainer: Julio Ayuso <epdc@msn.com>
-Depends: aio-debian-gui (>= 1:1.6.17), aio-debian-gui-software-manager, python3, python3-gi, gir1.2-gtk-3.0, bash, coreutils, systemd, systemd-timesyncd | time-daemon
+Depends: aio-debian-gui (>= 1:1.6.18), aio-debian-gui-software-manager, python3, python3-gi, gir1.2-gtk-3.0, bash, coreutils, systemd, systemd-timesyncd | time-daemon
 Recommends: calamares, timeshift
-Filename: pool/main/a/ayusos-control-center/ayusos-control-center_1.6.17_all.deb
-Size: 10775768
-MD5sum: c068515f3c1e152d18c817ae8063ac12
-SHA1: 8a33e293b6c0efc6cccfa749948f442ed9c30dd8
-SHA256: e967dad8326b86788eb4c9239bbf07089aeef110844fa323d52b46e782aecd6b
+Filename: pool/main/a/ayusos-control-center/ayusos-control-center_1.6.18_all.deb
+Size: 10775848
+MD5sum: 0edb2bf206cbfc99c14d45eea0b50dd5
+SHA1: c5d42e70b0bac3741b8f6c81ebf79fd349eddbe2
+SHA256: 4e7cd96f057532ce9af103e127d5591eae89b45a09247cebce0907c9bf609d0b
 Section: admin
 Priority: optional
 Homepage: https://github.com/julioayusoalende-hue/AyusOS-Linux

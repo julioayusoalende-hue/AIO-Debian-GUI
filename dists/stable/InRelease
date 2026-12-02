@@ -5,35 +5,35 @@ Origin: aio-debian-gui
 Label: aio-debian-gui
 Suite: stable
 Codename: stable
-Date: Mon, 30 Nov 2026 22:03:22 UTC
+Date: Wed, 02 Dec 2026 06:16:57 UTC
 Architectures: all
 Components: main
 Description: Repositorio APT de aio-debian-gui
 MD5Sum:
- ff0cf48fb584b88a02fdac516e213fd6             2590 main/binary-all/Packages
- ff1933a15efb2eb46b4aad700e26ad4e             1277 main/binary-all/Packages.gz
- 4deb49139e19ed5a76555c90ce01f117             1348 main/binary-all/Packages.xz
- d20231cc5757245d5a8b9e8e86e76e6a             7363 main/dep11/Components-all.yml
- 564e0c836ec6b9519782cc2ad8c127b3             2609 main/dep11/Components-all.yml.gz
+ f80b2d1ca78b7f8b5ee7d90e55c1a7b7             2609 main/binary-all/Packages
+ eb45c40b44962c645302684a4ed7c39b             1286 main/binary-all/Packages.gz
+ 8b7234e9564732d551eff0a9e259034c             1360 main/binary-all/Packages.xz
+ a4c279594f67da3b590a1b3f9f31dded             7693 main/dep11/Components-all.yml
+ 10001a2c5bb8922771de88944a9a2bff             2755 main/dep11/Components-all.yml.gz
 SHA256:
- 2c200eedf66827c38e1d352671b023d57f6c537a018621b7280b4cce3908244a             2590 main/binary-all/Packages
- 9fcd8b7d136da55fd9da5d27f2b7ccb022b67797385822e190317724c23af8ca             1277 main/binary-all/Packages.gz
- c040c84fcce71bae381beba312e0470ac38d58a776aff377dbdfbbc115662e9f             1348 main/binary-all/Packages.xz
- ab2ec4e1cc86ccc7a46a9a3b37ce5475754d5fb0e6b4d69013a9d508d6c537ab             7363 main/dep11/Components-all.yml
- 4721158f689863f0b1cde58a3ce4630bf29cf03074fe431c20396e90384f4190             2609 main/dep11/Components-all.yml.gz
+ 398e0b982bd91948aa35dea00d3a3ce0b9dded1f95812f808d51f62c2e5c1e79             2609 main/binary-all/Packages
+ fb6c04f36ffc9059dac09d5233a88b9c93a3e5319d7a235bf0a1cbe0d790560d             1286 main/binary-all/Packages.gz
+ 28033ce13460bce222290575da5bffe6c3cc26072c1e9d8cc6b3426ab24566b7             1360 main/binary-all/Packages.xz
+ 6785b196b0d0f0f0ce9e8b8d58ed9806ae91bfae1f35a70dc121c8883f6d280e             7693 main/dep11/Components-all.yml
+ e6305fb1604df1e77d6060c7ab867079bc21bd97e92e38f741a6ff4c32b56b0c             2755 main/dep11/Components-all.yml.gz
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEEBKUjgaIDXVuVJMpq4OZLjuD5AAwFAmsN8qoACgkQ4OZLjuD5
-AAw03g/+KJPxpUvhBkVQshaRQb2iDFsHlxfMdTh64SkDsingXLspRBGd8bMF8h/t
-oPPhGDM5a5zWNOjj7hViPXRJouDAwXTX4yVs/YI+0oDbpAW5oYrp9I8jHwmzJriq
-QJ9k9tHWumZmwUzEG1OPydB55cAhcl2DErenFCFzLKoa7QsVoH4ZTPpkcEwFsdeE
-tUuQhPfo19qgVvVHRXBiSJ5UxMXQRZYVAXo1HvktK4w0dgxGdfNgH74AZU/RdJWS
-nuqqaAwsKziojDxqpMgxWmXk0JThyNRCiqTkcs4egSI3u7yfAKtG5MAH7YaXH++i
-h/mlC0ZYUQLgnw53JSs6k1De76s5OfIorwHBw0X4zY29eHPYB30kzbi27zDwRvfm
-j8B/jmc9bQ80VMguBT2WvN+CihO5VZbDQ+SHEyiim2b1kZyO67HcnnDrElrpO7+D
-qvEmHtrZSVP/TbpIzqjcqqejHh0D1k6/UC2K/oFnmda7qdN92usmvEeNH1Qpb2ZZ
-dYVoEZ2EJHjCtKC46kW/bJjyRNAa6Rb9RwdroP4CiV5j4DZm1XEqPlQRCjNYisKb
-ZLPJ8x4+oZ7vKFio65d1i4hA/s1if7bo+U/MXzbBBL9kXf0oXQJOATW7KxMeYg2C
-UZHbgvyOkVXeJTSDqo6XLFrnVhbpa8dOF6+xrhvJMWY0mmN8jQE=
-=TLdN
+iQIzBAEBCgAdFiEEBKUjgaIDXVuVJMpq4OZLjuD5AAwFAmsPt9kACgkQ4OZLjuD5
+AAyXbA/6Az020o7Wc5A9CY3HBWmPFG7ZuaTSUzW/Ha+QnpI0pJ95pAwpaglfp5QH
+5Xmaq6Sf2GvSmf/glLs9XQjCPXiDsMs3YOdNsZDdzoGQwiQJn1AZCAL1Z3e9m62l
+iPNAwPQ7fS0KzUQQtP4NwdOLhRRC0aGyFPTv4rAImZoTM914Cs6vRyrWFmatZyQ8
+l1xLAO4Oceu+UiSb0awYwzr39Raj+vNIuEZH/7uSafGhKgLUkh5WkqeAfkG0mpj8
+eRHQAXDGLy2lNzmY+l7HF66JHkra0bcvhCKSNLRR28LAGlF7ujzIik5llNaLzjzo
+/8gQeSQR/rYhWDMvuWJhAe8SAVTFhyDOeTkRXYHCmOclja8FKBVJjGM0h1H3aZJB
+ESr4Y2ca/0oEQM0zLxZsHd/tVprimlNhPZDeAArjfglZlxQDu/MiRzJt5gweyZlN
+itjFhsWC1gXwpAawLXBS1PVv+lxralz/Fet4Tu02X9P2XX8phuIZ5+tDH6ezRyXb
+6j/FJSy4r/ayFJIPhAsTYQxmksBBPfhdN8hR8BFc7rOtvbzxaMj73TAuCLz4k/+2
+zlFDAXulLL7EHYFIh3rZxM8SZr0b9DKdRTYoLT7IJN5zMUBnjTKIEgS1nbqjM5q7
+DzPuuE0DBbpyLdm8YjkAAlekxrF1J/WVvki8V3NQIH/9hQLip2I=
+=hNfR
 -----END PGP SIGNATURE-----
