@@ -156,18 +156,14 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 1.6.18
+- version: 1.6.19
   type: stable
   unix-timestamp: 1796169600
   description:
     C: >-
-      <ul><li>**¡AiO da la bienvenida a Ubuntu 26.10!** Esta versión estrena compatibilidad con Ubuntu 26.10: mantenimiento,
-      gestor de software, Preferencias y diagnóstico, con un icono propio en morado y naranja. Ubuntu se suma a Debian y AyusOS
-      con una identidad visual adaptada a sus colores.</li><li>En Ubuntu, el lanzador y las ventanas utilizan una variante
-      morada y naranja del icono de AiO.</li><li>Se reconoce Ubuntu 26.10 en la interfaz, el asistente y el programador, desbloqueando
-      también la pestaña del gestor de software. HWE permanece limitado a Ubuntu LTS.</li><li>Preferencias permanece accesible
-      en sistemas no reconocidos sin habilitar operaciones administrativas.</li><li>El paquete instala el enlace Cairo de
-      PyGObject necesario para dibujar los indicadores del diagnóstico.</li></ul>
+      <ul><li>La detección de Flathub comprueba tanto la instalación del sistema como la del usuario; si Flatpak y Flathub
+      ya están disponibles, no ofrece volver a instalarlos.</li><li>En Ubuntu se ocultan las tareas de instalación de AppIndicator,
+      Blur my Shell, Dash to Dock y Tiling Shell, también de las selecciones de mantenimiento.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none
