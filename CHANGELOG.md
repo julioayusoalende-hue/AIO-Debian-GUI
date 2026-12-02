@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- La detección de Flathub comprueba tanto la instalación del sistema como la del usuario; si Flatpak y Flathub ya están disponibles, no ofrece volver a instalarlos.
+
 - En Ubuntu se ocultan las tareas de instalación de AppIndicator, Blur my Shell, Dash to Dock y Tiling Shell, también de las selecciones de mantenimiento.
 
 ## 1.6.18

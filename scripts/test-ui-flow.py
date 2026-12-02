@@ -350,14 +350,17 @@ window.destroy()
 preferencias = {'idioma': 'es', 'tema': 'claro', 'modo_simple': False}
 paquete_instalado = app.paquete_instalado
 for flatpak, snap, flathub in (
-    (False, False, False), (True, False, False), (False, True, False), (True, True, True),
+    (False, False, None), (True, False, None), (False, True, None),
+    (True, True, "system"), (True, False, "user"),
 ):
     original_run = app.subprocess.run
 
-    def run_with_remotes(command, *args, **kwargs):
-        if command == ["flatpak", "remotes", "--system", "--columns=name"]:
-            return app.subprocess.CompletedProcess(command, 0, stdout="flathub\n" if flathub else "")
-        return original_run(command, *args, **kwargs)
+    def run_with_remotes(command, *args, _flathub=flathub, _run=original_run, **kwargs):
+        if command in (["flatpak", "remotes", "--system", "--columns=name"],
+                       ["flatpak", "remotes", "--columns=name"]):
+            configured = _flathub and ("--system" not in command or _flathub == "system")
+            return app.subprocess.CompletedProcess(command, 0, stdout="flathub\n" if configured else "")
+        return _run(command, *args, **kwargs)
 
     with patch.object(app.subprocess, 'run', side_effect=run_with_remotes), \
          patch.object(app, 'es_flatpak', return_value=False), \
@@ -371,7 +374,9 @@ for flatpak, snap, flathub in (
             if instalada:
                 assert ventana.filas[tarea].get_parent() is ventana.grupos_tareas[0].get_child()
         assert ventana.botones_preset["flatpak"].get_visible() is flatpak
-        assert ('flatpak-setup' in ventana.switches) is not flathub
+        assert ('flatpak-setup' in ventana.switches) is (not bool(flathub))
+        if flathub:
+            assert 'flatpak-setup' not in ventana._pasos_seleccionados()
         estandar = ventana.botones_preset["estandar"]
         assert estandar.get_style_context().has_class("suggested-action")
         seleccion_inicial = ventana._pasos_seleccionados()
