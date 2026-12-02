@@ -4,7 +4,7 @@
 
 - En Ubuntu, el lanzador y las ventanas utilizan una variante morada y naranja del icono de AiO.
 
-- Se reconoce Ubuntu 26.10 en la interfaz, el asistente y el programador. HWE permanece limitado a Ubuntu LTS.
+- Se reconoce Ubuntu 26.10 en la interfaz, el asistente y el programador, desbloqueando también la pestaña del gestor de software. HWE permanece limitado a Ubuntu LTS.
 - Preferencias permanece accesible en sistemas no reconocidos sin habilitar operaciones administrativas.
 - El paquete instala el enlace Cairo de PyGObject necesario para dibujar los indicadores del diagnóstico.
 

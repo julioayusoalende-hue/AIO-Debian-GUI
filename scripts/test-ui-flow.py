@@ -86,6 +86,17 @@ for version in ('24.04', '26.04', '26.10'):
             run.assert_called_once()
         assert window._visible('ubuntu-hwe') is (version != '26.10')
         assert window.grub_pagina.get_sensitive()
+        software = window.pagina_software
+        assert software is not None
+        assert software.is_sensitive() and software.search.is_sensitive()
+        assert software.page.is_sensitive() and software.filters.is_sensitive()
+        software.search.set_text('firefox')
+        assert software.search.get_text() == 'firefox'
+        token = window._iniciar_operacion('Prueba de exclusión del gestor en Ubuntu')
+        assert token is not None
+        assert not software.search.is_sensitive()
+        window._finalizar_operacion(token)
+        assert software.search.is_sensitive() and software.page.is_sensitive()
         window.destroy()
 with patch.object(app, 'datos_distribucion_anfitrion', return_value={'ID': 'unsupported'}):
     window = app.VentanaPrincipal({'idioma': 'es', 'tema': 'claro', 'modo_simple': False})
