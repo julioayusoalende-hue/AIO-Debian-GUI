@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.6.19
+
+- La detección de Flathub comprueba tanto la instalación del sistema como la del usuario; si Flatpak y Flathub ya están disponibles, no ofrece volver a instalarlos.
+
+- En Ubuntu se ocultan las tareas de instalación de AppIndicator, Blur my Shell, Dash to Dock y Tiling Shell, también de las selecciones de mantenimiento.
+
 ## 1.6.18
 
 **¡AiO da la bienvenida a Ubuntu 26.10!** Esta versión estrena compatibilidad con Ubuntu 26.10: mantenimiento, gestor de software, Preferencias y diagnóstico, con un icono propio en morado y naranja. Ubuntu se suma a Debian y AyusOS con una identidad visual adaptada a sus colores.

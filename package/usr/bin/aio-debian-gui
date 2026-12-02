@@ -86,7 +86,7 @@ NOTAS_VERSION = os.path.normpath(
 )
 
 # Versión embebida en tiempo de compilación (inyectada por build-deb.sh)
-AIO_DEBIAN_GUI_VERSION = "1.6.18"
+AIO_DEBIAN_GUI_VERSION = "1.6.19"
 
 RECOMMENDED_ICON_DIR = os.path.normpath(
     os.path.join(os.path.dirname(__file__), "../share/aio-debian-gui/recommended-icons")
@@ -5505,6 +5505,10 @@ class VentanaPrincipal(Gtk.Window):
         self.recommended_retry.set_sensitive(recomendaciones_disponibles and hay_fallidas)
 
     def _visible(self, pid):
+        if pid in ("gnome-ext-appindicator", "gnome-ext-blur-shell",
+                   "gnome-ext-dash-to-dock", "gnome-ext-tiling-shell") and (
+                self.datos_anfitrion.get("ID") == "ubuntu"):
+            return False
         if pid in ("snap-update", "clean-snap"):
             return self.snapd_presente
         if pid in ("backports-kernel-mesa", "revertir-backports"):
@@ -5521,12 +5525,13 @@ class VentanaPrincipal(Gtk.Window):
                 return True
             try:
                 result = subprocess.run(
-                    comando_host("flatpak", "remotes", "--system", "--columns=name"),
+                    comando_host("flatpak", "remotes", "--columns=name"),
                     capture_output=True, text=True, timeout=3,
                 )
             except (OSError, subprocess.SubprocessError):
                 return True
-            return result.returncode != 0 or "flathub" not in result.stdout.splitlines()
+            return result.returncode != 0 or "flathub" not in {
+                name.strip() for name in result.stdout.splitlines()}
         if pid in ("gnome-plugin", "ext-manager") or pid in TAREAS_EXTENSIONES_GNOME:
             return self.gnome_presente
         return True
