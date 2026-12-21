@@ -74,6 +74,12 @@ AIO_TEST_OS_RELEASE="$TMP/ubuntu24" bash -c '
   estado_repos "$2" || exit 1
   sed -i "s/ multiverse//" "$2/sources.list.d/ubuntu.sources"
   if estado_repos "$2"; then exit 1; fi
+  printf "\nTypes: deb\nURIs: https://archive.ubuntu.com/ubuntu\nSuites: noble\nComponents: multiverse\nEnabled: no\n" >> "$2/sources.list.d/ubuntu.sources"
+  if estado_repos "$2"; then exit 1; fi
+  printf "\nTypes: deb\nURIs: https://example.org/ubuntu\nSuites: noble\nComponents: multiverse\n" >> "$2/sources.list.d/ubuntu.sources"
+  if estado_repos "$2"; then exit 1; fi
+  printf "\nTypes: deb\nURIs: https://archive.ubuntu.com/ubuntu\nSuites: noble\nComponents: main\n multiverse\n" >> "$2/sources.list.d/ubuntu.sources"
+  estado_repos "$2"
 ' _ "$HELPER" "$TMP/apt"
 
 # Las órdenes de habilitación se prueban solo con funciones simuladas, sin tocar APT.
