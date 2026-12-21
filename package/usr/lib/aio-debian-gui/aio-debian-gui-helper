@@ -1028,46 +1028,116 @@ anadir_componentes() {
 # ------------------------------------------------------------------------------
 # Pasos
 # ------------------------------------------------------------------------------
-paso_repos() {
-    if [ "$(leer_distribucion)" = ubuntu ]; then
-        paso_ubuntu_repos
-        return $?
+restaurar_fuente_modificada() {
+    local f="$1" origen="$2" esperada="$3" actual temporal
+    [ -f "$f" ] && [ ! -L "$f" ] || return 1
+    actual=$(sha256sum < "$f") || return 1
+    # No sobreescribir cambios ajenos añadidos durante la operación.
+    [ "$actual" = "$esperada" ] || return 1
+    temporal=$(mktemp "${f}.rollback.XXXXXX") || return 1
+    if ! cp -a -- "$origen" "$temporal" || ! mv -fT -- "$temporal" "$f"; then
+        rm -f -- "$temporal"
+        return 1
     fi
-    info "Verificando los repositorios 'contrib' y 'non-free'..."
-    local cambios=0 fallos=0 relevantes=0 f estado relevancia
+}
+
+aplicar_componentes_debian() {
+    local root="$1" f estado relevancia copia huella temporal indice
+    local fallo=0 rollback_fallo=0 relevantes=0
+    local -a fuentes=() pendientes=() originales=() cambios=() huellas=()
     shopt -s nullglob
-    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+    fuentes=("$root/sources.list" "$root"/sources.list.d/*.list "$root"/sources.list.d/*.sources)
+    shopt -u nullglob
+    temporal=$(mktemp -d) || return 1
+
+    # Validar y copiar todos los candidatos antes de modificar el primero.
+    for f in "${fuentes[@]}"; do
         [ -f "$f" ] || continue
         relevancia=0
         fuente_debian_relevante "$f" || relevancia=$?
         case "$relevancia" in
             0) relevantes=1 ;;
             1) continue ;;
-            *) fallos=1; continue ;;
+            *) fallo=1; break ;;
         esac
         estado=0
-        anadir_componentes "$f" || estado=$?
+        procesar_fuente_debian "$f" estado || estado=$?
         case "$estado" in
-            0)
-                ok "Actualizado: $f (copia en ${f}.bak)"
-                cambios=1
-                ;;
-            1) ;;
-            *) fallos=1 ;;
+            0) continue ;;
+            3) ;;
+            *) fallo=1; break ;;
         esac
+        copia="$temporal/${#pendientes[@]}.original"
+        if ! cp -a -- "$f" "$copia"; then fallo=1; break; fi
+        pendientes+=("$f")
+        originales+=("$copia")
     done
-    shopt -u nullglob
-    [ "$fallos" -eq 0 ] || return 1
 
-    if [ "$relevantes" -eq 0 ]; then
-        err "No se encontraron fuentes oficiales de Debian activas con el componente main."
+    if [ "$relevantes" -eq 0 ] || [ "$fallo" -ne 0 ]; then
+        rm -rf -- "$temporal"
+        err "No se pudieron validar las fuentes oficiales de Debian. No se modificó ninguna fuente."
         return 1
     fi
-    if [ "$cambios" -eq 0 ]; then
+    if [ "${#pendientes[@]}" -eq 0 ]; then
+        rm -rf -- "$temporal"
         ok "'contrib' y 'non-free' ya estaban configurados."
-    else
-        LISTAS_ACTUALIZADAS=0   # hay que volver a sincronizar las listas
+        return 0
     fi
+
+    for indice in "${!pendientes[@]}"; do
+        f="${pendientes[$indice]}"
+        if [ -L "$f" ] || ! cmp -s -- "$f" "${originales[$indice]}"; then
+            fallo=1; break
+        fi
+        estado=0
+        anadir_componentes "$f" || estado=$?
+        if [ "$estado" -ne 0 ]; then fallo=1; break; fi
+        if ! huella=$(sha256sum < "$f"); then
+            err "No se pudo registrar la fuente modificada: $f (restauración manual desde ${f}.bak)."
+            fallo=1
+            rollback_fallo=1
+            break
+        fi
+        cambios+=("$indice")
+        huellas+=("$huella")
+    done
+
+    LISTAS_ACTUALIZADAS=0
+    if [ "$fallo" -eq 0 ] && asegurar_listas; then
+        for indice in "${cambios[@]}"; do
+            ok "Actualizado: ${pendientes[$indice]} (copia en ${pendientes[$indice]}.bak)"
+        done
+        rm -rf -- "$temporal"
+        return 0
+    fi
+
+    # Fallo de escritura o actualización APT: restaurar en orden inverso.
+    local pos
+    for ((pos=${#cambios[@]}-1; pos>=0; pos--)); do
+        indice="${cambios[$pos]}"
+        f="${pendientes[$indice]}"
+        if ! restaurar_fuente_modificada "$f" "${originales[$indice]}" "${huellas[$pos]}"; then
+            rollback_fallo=1
+            err "No se pudo restaurar $f automáticamente; revisa ${f}.bak."
+        fi
+    done
+    rm -rf -- "$temporal"
+    LISTAS_ACTUALIZADAS=0
+    if [ "$rollback_fallo" -eq 0 ]; then
+        err "La operación falló y se restauraron las fuentes anteriores. Renueva los índices antes de continuar."
+    else
+        err "La operación falló; algunas fuentes requieren restauración manual."
+    fi
+    return 1
+}
+
+paso_repos() {
+    if [ "$(leer_distribucion)" = ubuntu ]; then
+        paso_ubuntu_repos
+        return $?
+    fi
+    info "Verificando los repositorios 'contrib' y 'non-free'..."
+    aplicar_componentes_debian /etc/apt
 }
 
 fuente_debian_relevante() {
