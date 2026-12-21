@@ -2,7 +2,8 @@
 """Pruebas de la cola del gestor de software y de los lotes privilegiados."""
 import sys
 from pathlib import Path
-from unittest.mock import patch
+from contextlib import nullcontext
+from unittest.mock import MagicMock, patch
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / "package/usr/lib/aio-debian-gui"))
@@ -44,16 +45,19 @@ def fake_call(args, env=None, **kwargs):
     return 0
 
 
+PLAN = admin.apt_plan_digest('0 upgraded, 0 newly installed, 0 to remove')
 with patch.object(admin.os, 'geteuid', return_value=0), \
+        patch.object(admin.subprocess, 'run', return_value=MagicMock(returncode=0, stdout='0 upgraded, 0 newly installed, 0 to remove', stderr='')), \
+        patch.object(admin, 'apt_transaction_lock', side_effect=nullcontext), \
         patch.object(admin.subprocess, 'call', side_effect=fake_call):
-    admin.main(['install', 'uno', 'dos:amd64'])
-    assert calls[-1] == APT + ['install', '--', 'uno', 'dos:amd64']
-    admin.main(['upgrade', 'uno', 'dos'])
-    assert calls[-1] == APT + ['install', '--only-upgrade', '--', 'uno', 'dos']
-    admin.main(['remove', 'uno', 'dos'])
+    admin.main(['install', PLAN, 'uno', 'dos:amd64'])
+    assert calls[-1] == APT + ['--no-remove', 'install', '--', 'uno', 'dos:amd64']
+    admin.main(['upgrade', PLAN, 'uno', 'dos'])
+    assert calls[-1] == APT + ['--no-remove', 'install', '--only-upgrade', '--', 'uno', 'dos']
+    admin.main(['remove', PLAN, 'uno', 'dos'])
     assert calls[-1] == APT + ['remove', '--', 'uno', 'dos']
     before = len(calls)
-    for invalid in (['install'], ['install', 'uno;rm'], ['install', *['p'] * 101]):
+    for invalid in (['install'], ['install', PLAN, 'uno;rm'], ['install', PLAN, *['p'] * 101]):
         try:
             admin.main(invalid)
         except ValueError:
@@ -82,10 +86,10 @@ debs = [
     {'action': 'remove', 'identifier': 'cuatro', 'name': 'Cuatro', 'origin': 'amd64',
      'page': 0, 'scope': None},
 ]
-assert SoftwareManagerPage.queue_commands(page, debs, 0, None) == [
-    HELPER + ['install', 'uno', 'dos'],
-    HELPER + ['upgrade', 'tres'],
-    HELPER + ['remove', 'cuatro'],
+assert SoftwareManagerPage.queue_commands(page, debs, 0, None, {action: PLAN for action in ('install', 'upgrade', 'remove')}) == [
+    HELPER + ['install', PLAN, 'uno', 'dos'],
+    HELPER + ['upgrade', PLAN, 'tres'],
+    HELPER + ['remove', PLAN, 'cuatro'],
 ]
 
 flatpaks = [
