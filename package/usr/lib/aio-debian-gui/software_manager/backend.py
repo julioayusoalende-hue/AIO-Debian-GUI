@@ -11,6 +11,8 @@ from pathlib import Path
 
 from .admin import (
     APT_SOURCE,
+    apt_action,
+    apt_plan_digest,
     FLATPAKREF_MAX,
     MANAGED,
     SOURCES,
@@ -55,6 +57,13 @@ def run_with_progress(args, progress, stdin=None):
             raise RuntimeError(''.join(output).strip() or f'{args[0]} terminó con código {process.returncode}')
 
 
+def simulate_apt(action, identifiers):
+    plan = run(['/usr/bin/apt-get', '-s', *apt_action(action), '--', *identifiers], timeout=90)
+    if action != 'remove' and re.search(r'(?m)^(Remv|Purg) ', plan):
+        raise RuntimeError('APT propone eliminar paquetes; operación bloqueada.')
+    return plan, apt_plan_digest(plan)
+
+
 def preview_local_deb(filename):
     path = Path(filename)
     if path.suffix.lower() != '.deb' or not path.is_file():
@@ -72,8 +81,8 @@ def preview_local_deb(filename):
                         'Architecture', 'Description', 'Pre-Depends', 'Depends'])
         package = run(['/usr/bin/dpkg-deb', '-f', str(archive), 'Package']).strip()
         trusted = trusted_archive(package, digest)
-        plan = run(['/usr/bin/apt-get', '-s', '--no-remove', 'install', '--', str(archive)])
-    return digest, package, trusted, metadata + '\n' + plan
+        plan, fingerprint = simulate_apt('install', [str(archive)])
+    return digest, package, trusted, metadata + '\n' + plan, fingerprint
 
 
 def preview_flatpakref(filename):
@@ -257,6 +266,29 @@ def flatpaks(scope):
     return sorted(rows.values(), key=lambda row: row[0].casefold()), errors, updates
 
 
+def source_records(contents):
+    """Deb822 APT: nombres insensibles a mayúsculas y campos continuados."""
+    for stanza in re.split(r'\n[ \t]*\n', contents):
+        fields, current, valid = {}, None, True
+        for line in stanza.splitlines():
+            if line.startswith('#'):
+                continue
+            if line.startswith((' ', '\t')):
+                if current is None:
+                    valid = False
+                    break
+                fields[current] += ' ' + line.strip()
+                continue
+            match = re.fullmatch(r'([A-Za-z0-9-]+):\s*(.*)', line)
+            if not match or match[1].lower() in fields:
+                valid = False
+                break
+            current = match[1].lower()
+            fields[current] = match[2]
+        if valid and fields:
+            yield fields
+
+
 def repos(scope):
     rows = [(name, url, 'Flatpak', 'Desactivado' if 'disabled' in options.split(',')
              else 'Activo', name) for name, url, options in remotes(scope)]
@@ -267,7 +299,7 @@ def repos(scope):
             continue
         try:
             contents = path.read_text()
-        except OSError:
+        except (OSError, UnicodeError):
             continue
         managed = bool(MANAGED.fullmatch(path.name))
         file_disabled = path.suffix == '.disabled'
@@ -280,15 +312,14 @@ def repos(scope):
                                  'En pausa' if file_disabled else 'Desactivado' if match[1] else 'Activo',
                                  location))
             continue
-        for stanza in re.split(r'\n\s*\n', contents):
-            uri = re.search(r'^URIs:\s*(.+)$', stanza, re.MULTILINE | re.IGNORECASE)
-            suite = re.search(r'^Suites:\s*(.+)$', stanza, re.MULTILINE | re.IGNORECASE)
-            if not uri:
+        for fields in source_records(contents):
+            uris = fields.get('uris', '').split()
+            suites = fields.get('suites', '').split()
+            if not uris or not suites:
                 continue
-            disabled = re.search(
-                r'^Enabled:\s*no\s*$', stanza, re.MULTILINE | re.IGNORECASE)
-            rows.append((suite[1] if suite else path.name, uri[1],
-                         'APT • gestionado' if managed else 'APT',
-                         'En pausa' if file_disabled else 'Desactivado' if disabled else 'Activo',
-                         location))
+            enabled = fields.get('enabled', 'yes').strip().lower()
+            state = ('En pausa' if file_disabled else 'Activo' if enabled == 'yes'
+                     else 'Desactivado' if enabled == 'no' else 'Desconocido')
+            rows.append((' '.join(suites), ' '.join(uris),
+                         'APT • gestionado' if managed else 'APT', state, location))
     return rows, []
