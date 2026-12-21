@@ -148,7 +148,7 @@ UPGRADE_PLAN=""
 AUTOREMOVE_PLAN=""
 REVISAR_LIMPIEZA=0
 REINICIO_REQUERIDO=0
-HELPER_VERSION=1.6.19
+HELPER_VERSION=1.7.0
 SYSTEM_HELPER=/usr/lib/aio-debian-gui/aio-debian-gui-helper
 SYSTEM_POLICY=/usr/share/polkit-1/actions/es.aiodebian.gui.policy
 SCHEDULER_MODULE=/usr/lib/aio-debian-gui/aio_core/scheduler.py
@@ -253,25 +253,22 @@ paso_ubuntu_hwe() {
 }
 
 estado_ubuntu_repos() {
-    # Deb822 y formato clásico. Detectar componentes sin modificar archivos.
-    local carpeta="${1:-/etc/apt}" f linea
-    local encontrado_universe=0 encontrado_multiverse=0 encontrado_restricted=0
+    # Reconocer componentes solo en entradas oficiales activas; los campos
+    # Deb822 pueden estar continuados y las fuentes deshabilitadas no cuentan.
+    local carpeta="${1:-/etc/apt}" f resultado acumulado=""
+    local -a fuentes
     shopt -s nullglob
-    for f in "$carpeta/sources.list" "$carpeta"/sources.list.d/*.list "$carpeta"/sources.list.d/*.sources; do
-        [ -f "$f" ] || continue
-        while IFS= read -r linea; do
-            case "$linea" in
-                \#*) continue ;;
-            esac
-            if [[ "$linea" =~ ^Components: ]] || [[ "$linea" =~ ^deb[[:space:]] ]]; then
-                [[ " $linea " == *" universe "* ]] && encontrado_universe=1
-                [[ " $linea " == *" multiverse "* ]] && encontrado_multiverse=1
-                [[ " $linea " == *" restricted "* ]] && encontrado_restricted=1
-            fi
-        done < "$f"
-    done
+    fuentes=("$carpeta/sources.list" "$carpeta"/sources.list.d/*.list "$carpeta"/sources.list.d/*.sources)
     shopt -u nullglob
-    [ "$encontrado_universe" = 1 ] && [ "$encontrado_multiverse" = 1 ] && [ "$encontrado_restricted" = 1 ]
+    for f in "${fuentes[@]}"; do
+        [ -f "$f" ] || continue
+        [ ! -L "$f" ] || return 1
+        resultado=$(procesar_fuente_debian "$f" ubuntu) || return 1
+        acumulado+=$'\n'"$resultado"
+    done
+    grep -Fxq universe <<< "$acumulado" &&
+        grep -Fxq multiverse <<< "$acumulado" &&
+        grep -Fxq restricted <<< "$acumulado"
 }
 
 paso_ubuntu_repos() {
@@ -826,6 +823,14 @@ def oficial(uri):
     try:
         url = urlsplit(uri)
         host = url.hostname or ''
+        if modo == 'ubuntu':
+            return (url.scheme in ('http', 'https')
+                    and not (url.username or url.password or url.port
+                             or url.query or url.fragment)
+                    and (host in ('archive.ubuntu.com', 'security.ubuntu.com',
+                                  'ports.ubuntu.com')
+                         or re.fullmatch(r'[a-z]{2}\.archive\.ubuntu\.com', host))
+                    and url.path.rstrip('/') in ('/ubuntu', '/ubuntu-ports'))
         return (
             url.scheme in ('http', 'https')
             and not (url.username or url.password or url.port
@@ -880,8 +885,11 @@ def deb822(lineas):
             or not tipos or not set(tipos) <= {'deb', 'deb-src'}
             or not uris or not all(oficial(uri) for uri in uris)
             or not suites or any(s.endswith('/') for s in suites)
-            or 'main' not in componentes):
+            or (modo != 'ubuntu' and 'main' not in componentes)):
         return False
+    if modo == 'ubuntu':
+        componentes_ubuntu.update(componentes)
+        return True
     nuevos = faltantes(componentes)
     if nuevos:
         i = campos['components'][-1][0]
@@ -899,6 +907,9 @@ def clasica(linea):
     if not m or not oficial(m[1]) or m[2].endswith('/'):
         return linea, False
     componentes = m[3].split()
+    if modo == 'ubuntu':
+        componentes_ubuntu.update(componentes)
+        return linea, True
     if 'main' not in componentes:
         return linea, False
     nuevos = faltantes(componentes)
@@ -909,6 +920,7 @@ def clasica(linea):
 
 try:
     ruta, modo = Path(sys.argv[1]), sys.argv[2]
+    componentes_ubuntu = set()
     # Mantener saltos de línea, comentarios, claves y campos desconocidos.
     with ruta.open(encoding='utf-8', newline='') as archivo:
         original = archivo.readlines()
@@ -929,6 +941,9 @@ try:
             nueva, encontrada = clasica(linea)
             salida.append(nueva)
             relevante = relevante or encontrada
+    if modo == 'ubuntu':
+        print('\n'.join(sorted(componentes_ubuntu)))
+        sys.exit(0)
     if modo == 'relevante':
         sys.exit(0 if relevante else 1)
     if modo == 'estado':
@@ -1544,13 +1559,27 @@ limpiar_dependencias() {
     for paquete in libnotify-bin needrestart; do
         paquete_instalado "$paquete" && conservar+=("${paquete}+")
     done
-    if [ "$APT_RUTINA" -eq 0 ] || [ "$modo" != --no-purge ]; then
+    if [ "$APT_RUTINA" -eq 1 ] && [ "$modo" = --no-purge ]; then
+        local simulation
+        if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-autoremove-$modo" 60 apt-get -s -o Debug::NoLocking=1 autoremove "$modo" "${conservar[@]}" </dev/null 2>&1); then
+            err "No se pudo simular la limpieza programada."; return 1
+        fi
+        if grep -Eq '^Inst ' <<< "$simulation"; then
+            err "La limpieza programada propone instalar paquetes; operación bloqueada."; return 1
+        fi
+        if ! grep -Eq '^Remv ' <<< "$simulation"; then
+            ok "No quedan dependencias huérfanas que limpiar."; return 0
+        fi
+    else
         local simulation plan cambios respuesta aprobado="$AUTOREMOVE_PLAN"
         while :; do
             if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-autoremove-$modo" 60 apt-get -s -o Debug::NoLocking=1 autoremove "$modo" "${conservar[@]}" </dev/null 2>&1); then
                 err "No se pudo simular la limpieza de dependencias."
                 printf '%s\n' "$simulation"
                 return 1
+            fi
+            if grep -Eq '^Inst ' <<< "$simulation"; then
+                err "La limpieza propone instalar paquetes; operación bloqueada."; return 1
             fi
             plan=$(huella_plan_apt <<< "$simulation") || return 1
             [ "$plan" = "$aprobado" ] && break
