@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """APT review and Deb822 regression tests: no system changes."""
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import nullcontext
 from pathlib import Path
@@ -61,6 +64,39 @@ class AptReviewTests(unittest.TestCase):
                 admin.checked_apt(['/usr/bin/apt-get'], 'remove', ['test-pkg'],
                                   admin.apt_plan_digest(NOOP), {})
             self.assertEqual(execute.call_count, 1)
+
+    @unittest.skipUnless(shutil.which('dpkg-deb') and Path('/usr/bin/apt-get').is_file(),
+                         'APT y dpkg-deb son necesarios para la prueba real de simulación')
+    def test_real_apt_local_fixture(self):
+        # Un estado APT vacío y un DEB efímero: nunca usa repositorios reales,
+        # instala paquetes ni modifica las listas del sistema de pruebas.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'pkg/DEBIAN').mkdir(parents=True)
+            (root / 'pkg/DEBIAN/control').write_text(
+                'Package: aio-test-fixture\nVersion: 1.0\nArchitecture: all\n'
+                'Maintainer: Test <test@example.invalid>\nDescription: APT simulation fixture\n')
+            for path in ('one', 'two', 'lists/partial', 'cache/archives/partial', 'parts'):
+                (root / path).mkdir(parents=True)
+            for name in ('status', 'sources.list'):
+                (root / name).touch()
+            subprocess.run(['dpkg-deb', '--root-owner-group', '--build', str(root / 'pkg'),
+                            str(root / 'one/package.deb')], check=True, capture_output=True)
+            shutil.copyfile(root / 'one/package.deb', root / 'two/package.deb')
+            outputs = []
+            for name in ('one', 'two'):
+                command = ['/usr/bin/apt-get', '-s',
+                           '-o', f'Dir::Etc::sourcelist={root}/sources.list',
+                           '-o', f'Dir::Etc::sourceparts={root}/parts',
+                           '-o', f'Dir::State::status={root}/status',
+                           '-o', f'Dir::State::lists={root}/lists',
+                           '-o', f'Dir::Cache={root}/cache', '--no-remove', 'install',
+                           '--', str(root / name / 'package.deb')]
+                output = subprocess.run(command, check=True, capture_output=True,
+                                        text=True, timeout=30).stdout
+                self.assertIn('Inst aio-test-fixture', output)
+                outputs.append(output)
+            self.assertEqual(admin.apt_plan_digest(outputs[0]), admin.apt_plan_digest(outputs[1]))
 
     def test_deb822_continuations_and_enabled_fields(self):
         records = list(backend.source_records(
