@@ -2506,7 +2506,7 @@ class VentanaPrincipal(Gtk.Window):
         pantalla = self.get_screen()
         if not getattr(pantalla, "_aio_estilo_aplicacion", None):
             proveedor = Gtk.CssProvider()
-            proveedor.load_from_data(ESTILO_APLICACION)
+            proveedor.load_from_data(ESTILO_APLICACION.encode('utf-8'))
             Gtk.StyleContext.add_provider_for_screen(
                 pantalla, proveedor, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             pantalla._aio_estilo_aplicacion = proveedor
