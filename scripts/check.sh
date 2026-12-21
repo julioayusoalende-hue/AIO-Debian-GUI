@@ -32,6 +32,7 @@ bash scripts/test-self-update.sh && bien "autoactualización estable segura" || 
 python3 scripts/test-gtk-versions.py && bien "compatibilidad GTK/GDK 3" || fallo "compatibilidad GTK/GDK 3"
 python3 scripts/test-appearance.py && bien "tema automático y preferencia manual" || fallo "pruebas de apariencia"
 bash scripts/test-polkit-escaping.sh && bien "validación de usuario Polkit" || fallo "validación de usuario Polkit"
+python3 scripts/test-privilege-boundary.py && bien "frontera privilegiada y confianza APT" || fallo "frontera privilegiada"
 bash scripts/test-passwordless.sh && bien "reglas Polkit de AiO y Flatpak de usuario" || fallo "pruebas de autorización"
 bash scripts/test-distro.sh && bien "detección Debian/Ubuntu LTS y HWE" || fallo "pruebas de distribución"
 python3 scripts/test-updater.py && bien "actualizador AppImage: versiones y SHA-256" || fallo "pruebas de actualizador"
