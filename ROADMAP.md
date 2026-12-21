@@ -1,0 +1,58 @@
+# AiO Debian GUI 1.7.0 — hoja de ruta de consolidación
+
+Fecha de referencia: 21 de diciembre de 2026. Base: estable 1.6.19.
+Objetivo: cerrar los riesgos conocidos antes de añadir nuevas funciones. Este documento
+es un plan de desarrollo, no una declaración de funcionalidades verificadas.
+
+| Prioridad | Área | Estado |
+| --- | --- | --- |
+| Alta | Fuentes APT Deb822 y formato clásico | Primera corrección propuesta; pendiente CI y pruebas de integración |
+| Alta | Helper y Polkit | Parcial; pendiente revisión de permisos y argumentos |
+| Media | Simulación APT | Parcial; pendiente cobertura de operaciones y manejo de cambios del plan |
+| Media | Debian 12 y 13 | Pendiente integración reproducible |
+| Baja | Separación Flatpak y regresiones APT | Implementada según auditoría; mantener pruebas |
+
+## Fase 1 — fuentes APT
+
+- [x] Compartir el análisis de fuentes entre diagnóstico y escritura del helper Debian.
+- [x] Respetar Enabled: no, continuaciones de campos, comentarios y entradas independientes.
+- [x] Limitar cambios automáticos a URI oficiales reconocidas; no modificar repositorios
+  de terceros, entradas mixtas o fuentes ambiguas. Los mirrors personalizados quedan
+  fuera de la automatización y requieren revisión manual.
+- [x] Mantener copia previa, sustitución atómica por archivo y rechazo de enlaces simbólicos.
+- [x] Ejecutar pruebas locales dirigidas a la modificación transaccional.
+- [ ] Validar CI completa y casos reales Debian 12 y 13; revisar diagnóstico Ubuntu y
+  representación Deb822 en el gestor de software.
+- [ ] Revisar rollback ante modificación de varios archivos y errores de APT.
+
+## Fase 2 — frontera de privilegios
+
+- [ ] Inventariar operaciones expuestas por helper, Polkit y gestor de software.
+- [ ] Validar argumentos, rutas, propiedad de archivos, entorno y llamadas privilegiadas;
+  evitar ampliar permisos implícitos y preservar las autorizaciones explícitas.
+- [ ] Mantener la opción voluntaria de autorización sin contraseña, limitada a su alcance
+  legítimo; probar sesión local activa, cancelación, sesión no autorizada y ausencia de agente.
+- [ ] Cubrir los casos negativos con pruebas que no cambien el sistema anfitrión.
+
+## Fase 3 — simulación APT
+
+- [ ] Comparar operaciones reales con su simulación: actualización, instalación, eliminación,
+  autoremove y cambios de kernel/controladores cuando proceda.
+- [ ] Bloquear eliminaciones inesperadas, fallos de simulación y modificaciones del plan
+  incompatibles con lo confirmado; probar locales, locks y salida incompleta.
+- [ ] Mantener los límites del mantenimiento desatendido y el control del usuario.
+
+## Fase 4 — integración y publicación
+
+- [ ] Validar DEB y pruebas completas en Debian 12 (bookworm) y Debian 13 (trixie).
+- [ ] Probar instalación limpia, actualización desde estable, desinstalación, GTK,
+  Polkit, systemd, fuentes .list/.sources y coexistencia con Flatpak.
+- [ ] Mantener compatibilidad Ubuntu anunciada y pruebas de no regresión.
+- [ ] Revisar resultados antes de incorporar cambios a testing; publicar preversiones
+  solo tras CI satisfactoria, con notas y lista de limitaciones.
+- [ ] Promover a 1.7.0 estable únicamente tras validación y autorización de publicación.
+
+## Criterio de aceptación
+
+La estable 1.6.19 permanece intacta hasta que se cierren las fases, pasen las pruebas
+y se autorice una nueva publicación. No introducir funcionalidades ajenas durante esta serie.
