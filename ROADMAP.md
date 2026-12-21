@@ -8,8 +8,8 @@ es un plan de desarrollo, no una declaración de funcionalidades verificadas.
 | --- | --- | --- |
 | Alta | Fuentes APT Deb822 y formato clásico | Primera corrección propuesta; pendiente CI y pruebas de integración |
 | Alta | Helper y Polkit | Segunda corrección propuesta; pruebas dirigidas satisfactorias; pendiente CI e integración |
-| Media | Simulación APT | Parcial; pendiente cobertura de operaciones y manejo de cambios del plan |
-| Media | Debian 12 y 13 | Pendiente integración reproducible |
+| Media | Simulación APT | Correcciones propuestas y pruebas dirigidas satisfactorias; pendiente integración |
+| Media | Debian 12 y 13 | Matriz CI existente habilitada para testing; ejecución completa pendiente |
 | Baja | Separación Flatpak y regresiones APT | Implementada según auditoría; mantener pruebas |
 
 ## Fase 1 — fuentes APT
@@ -21,8 +21,8 @@ es un plan de desarrollo, no una declaración de funcionalidades verificadas.
   fuera de la automatización y requieren revisión manual.
 - [x] Mantener copia previa, sustitución atómica por archivo y rechazo de enlaces simbólicos.
 - [x] Ejecutar pruebas locales dirigidas a la modificación transaccional.
-- [ ] Validar CI completa y casos reales Debian 12 y 13; revisar diagnóstico Ubuntu y
-  representación Deb822 en el gestor de software.
+- [x] Revisar diagnóstico Ubuntu y representación Deb822 en el gestor de software.
+- [ ] Validar CI completa y casos reales Debian 12 y 13.
 - [ ] Revisar rollback ante modificación de varios archivos y errores de APT.
 
 ## Fase 2 — frontera de privilegios
@@ -42,13 +42,20 @@ es un plan de desarrollo, no una declaración de funcionalidades verificadas.
 
 ## Fase 3 — simulación APT
 
-- [ ] Comparar operaciones reales con su simulación: actualización, instalación, eliminación,
-  autoremove y cambios de kernel/controladores cuando proceda.
-- [ ] Bloquear eliminaciones inesperadas, fallos de simulación y modificaciones del plan
-  incompatibles con lo confirmado; probar locales, locks y salida incompleta.
-- [ ] Mantener los límites del mantenimiento desatendido y el control del usuario.
+- [x] Comparar instalación, actualización y eliminación del gestor de software con el plan revisado; volver a simular también instalaciones DEB locales.
+- [x] Compartir el bloqueo de mantenimiento en las operaciones APT del gestor de software y detener la cola cuando cambia un plan.
+- [x] Simular autoremove programado y bloquear instalaciones inesperadas.
+- [ ] Confirmar en sistemas reales el comportamiento de APT, cambios de kernel y controladores.
+- [x] Bloquear eliminaciones durante instalación/actualización y planes modificados; probar salida incompleta, simulación fallida y cambios en las operaciones.
+- [ ] Validar interacciones concurrentes con gestores externos; la simulación previa no es una transacción atómica con APT.
+- [x] Mantener el modo desatendido y su recuperación controlada de dpkg; no añadir reinicios automáticos.
 
 ## Fase 4 — integración y publicación
+
+- [x] Preparar versión candidata 1.7.0 y changelog sin alterar la estable publicada.
+- [x] Habilitar integración y build sobre PRs destinados a testing; no enmascarar errores por las tuberías de shell.
+- [x] Ejecutar pruebas dirigidas locales de APT, Deb822 y frontera de privilegios.
+- [ ] Obtener resultados de la matriz CI; la ejecución local no dispone de Docker, GTK/Xvfb ni pytest.
 
 - [ ] Validar DEB y pruebas completas en Debian 12 (bookworm) y Debian 13 (trixie).
 - [ ] Probar instalación limpia, actualización desde estable, desinstalación, GTK,
