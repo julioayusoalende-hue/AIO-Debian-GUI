@@ -143,6 +143,13 @@ def trusted_archive(package, digest):
     try:
         import apt_pkg
         apt_pkg.init()
+        # Rechazar también las excepciones de autenticación globales.
+        if any(apt_pkg.config.find_b(option, False) for option in (
+                'APT::Get::AllowUnauthenticated',
+                'Acquire::AllowInsecureRepositories',
+                'Acquire::AllowWeakRepositories',
+                'Acquire::AllowDowngradeToInsecureRepositories')):
+            return False
         # APT also calls an index trusted when its source explicitly overrides
         # authentication. Require normal signature checking for the silent path.
         sources = Path(apt_pkg.config.find_dir('Dir::Etc::sourceparts'))
@@ -151,8 +158,19 @@ def trusted_archive(package, digest):
         if primary.exists():
             paths.append(primary)
         for path in paths:
-            if re.search(r'(?im)(?:^|[\s\[])trusted\s*[:=]', path.read_text()):
-                return False
+            # Tratar cualquier excepción explícita como no elegible para la
+            # instalación silenciosa, incluso si un índice parece autenticado.
+            options = r'(?:trusted|allow-insecure|allow-weak|allow-downgrade-to-insecure)'
+            for line in path.read_text().splitlines():
+                if line.lstrip().startswith('#'):
+                    continue
+                if path.suffix == '.sources':
+                    override = re.match(r'\s*' + options + r'\s*:', line, re.I)
+                else:
+                    override = re.search(r'(?:^|[\s\[])' + options + r'\s*=',
+                                         line.split('#', 1)[0], re.I)
+                if override:
+                    return False
         cache = apt_pkg.Cache(None)
         indexes = apt_pkg.SourceList()
         indexes.read_main_list()
@@ -171,7 +189,11 @@ def trusted_archive(package, digest):
 def main(args):
     if os.geteuid() != 0:
         raise ValueError('Esta operación requiere permisos de administración.')
+    if not args:
+        raise ValueError('Operación de administración no válida.')
     command, *values = args
+    # No trasladar variables de configuración APT de la sesión llamante.
+    os.environ.pop('APT_CONFIG', None)
     env = {**os.environ, 'DEBIAN_FRONTEND': 'noninteractive'}
     apt = ['/usr/bin/apt-get', '-y', '-o', 'Dpkg::Options::=--force-confold',
            '-o', 'APT::Status-Fd=1']
