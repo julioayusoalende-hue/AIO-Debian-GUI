@@ -159,23 +159,28 @@ jobs:
             apt-get install -y --no-install-recommends /tmp/aio-debian-gui.deb /tmp/ayusos-control-center.deb 2>&1 | tee /tmp/install.log
           "
 
+      # El timer se genera al guardar una programación; el paquete contiene
+      # el servicio plantilla, no un timer @ estático.
       - name: Verify clean installation
         id: verify-clean
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
           set -o pipefail
-          docker exec "$CONTAINER" bash -eo pipefail -c "
-            dpkg -l aio-debian-gui | grep '^ii' &&
-            dpkg -l ayusos-control-center | grep '^ii' &&
-            /usr/lib/aio-debian-gui/aio-debian-gui-helper --version &&
-            test -f /usr/lib/aio-debian-gui/extensions/ayusos/pages.py &&
-            test -f /usr/lib/aio-debian-gui/aio-grub-settings &&
-            test -f /usr/lib/aio-debian-gui/aio-apt-sources-backup &&
-            test -f /usr/share/polkit-1/actions/es.aiodebian.gui.policy &&
-            test -f /usr/lib/systemd/system/aio-debian-gui-maintenance@.service &&
-            test -f /usr/lib/systemd/system/aio-debian-gui-maintenance@.timer &&
-            test -f /usr/share/applications/aio-debian-gui.desktop
-          " 2>&1 | tee /tmp/verify-clean.log
+          docker exec "$CONTAINER" bash -eo pipefail -c '
+            dpkg -l aio-debian-gui | grep "^ii"
+            dpkg -l ayusos-control-center | grep "^ii"
+            version=$(dpkg-deb -f /tmp/aio-debian-gui.deb Version)
+            test "$(/usr/lib/aio-debian-gui/aio-debian-gui-helper --version)" = "${version#*:}"
+            for file in \
+              /usr/lib/aio-debian-gui/extensions/ayusos/pages.py \
+              /usr/lib/aio-debian-gui/aio-grub-settings \
+              /usr/lib/aio-debian-gui/aio-apt-sources-backup \
+              /usr/share/polkit-1/actions/es.aiodebian.gui.policy \
+              /usr/lib/systemd/system/aio-debian-gui-maintenance@.service \
+              /usr/share/applications/aio-debian-gui.desktop; do
+              test -f "$file" || { echo "Missing installed file: $file" >&2; exit 1; }
+            done
+          ' 2>&1 | tee /tmp/verify-clean.log
 
       - name: Run pytest suite
         id: pytest
