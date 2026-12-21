@@ -37,6 +37,8 @@ for language in ('es', 'en', 'fr', 'zh'):
                'last_result': None, 'timer_active': False, 'next_run': ''}
     commands = []
     def read_status(command, **kwargs):
+        if command[-3:] == ['flatpak', 'remotes', '--columns=name']:
+            return SimpleNamespace(returncode=0, stdout='flathub\n', stderr='')
         assert command[-1] == '--schedule-status'
         return SimpleNamespace(returncode=0, stdout=json.dumps(backend), stderr='')
     class Save:
