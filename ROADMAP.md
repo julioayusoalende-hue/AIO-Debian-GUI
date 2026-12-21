@@ -7,7 +7,7 @@ es un plan de desarrollo, no una declaración de funcionalidades verificadas.
 | Prioridad | Área | Estado |
 | --- | --- | --- |
 | Alta | Fuentes APT Deb822 y formato clásico | Primera corrección propuesta; pendiente CI y pruebas de integración |
-| Alta | Helper y Polkit | Parcial; pendiente revisión de permisos y argumentos |
+| Alta | Helper y Polkit | Segunda corrección propuesta; pruebas dirigidas satisfactorias; pendiente CI e integración |
 | Media | Simulación APT | Parcial; pendiente cobertura de operaciones y manejo de cambios del plan |
 | Media | Debian 12 y 13 | Pendiente integración reproducible |
 | Baja | Separación Flatpak y regresiones APT | Implementada según auditoría; mantener pruebas |
@@ -27,7 +27,13 @@ es un plan de desarrollo, no una declaración de funcionalidades verificadas.
 
 ## Fase 2 — frontera de privilegios
 
-- [ ] Inventariar operaciones expuestas por helper, Polkit y gestor de software.
+- [x] Revisar las rutas de mantenimiento, reloj, GRUB, backup APT y gestor de software.
+- [x] Retirar la anotación gráfica de la acción de mantenimiento; el reloj conserva su permiso limitado.
+- [x] Limitar extensiones privilegiadas a la ruta del sistema y comprobar propietario, permisos y symlinks.
+- [x] Validar UID del solicitante y nombre de tarea; reconocer exclusivamente la regla Polkit de AiO.
+- [x] Rechazar excepciones globales y locales de autenticación APT en la vía de instalación silenciosa.
+- [x] Ejecutar pruebas dirigidas de frontera de privilegios, reglas y fuentes APT.
+- [ ] Validar el flujo completo de autenticación en Debian 12/13 y AyusOS.
 - [ ] Validar argumentos, rutas, propiedad de archivos, entorno y llamadas privilegiadas;
   evitar ampliar permisos implícitos y preservar las autorizaciones explícitas.
 - [ ] Mantener la opción voluntaria de autorización sin contraseña, limitada a su alcance
