@@ -11,11 +11,11 @@ from pathlib import Path
 
 from .admin import (
     APT_SOURCE,
-    apt_action,
-    apt_plan_digest,
     FLATPAKREF_MAX,
     MANAGED,
     SOURCES,
+    apt_action,
+    apt_plan_digest,
     parse_flatpakref,
     trusted_archive,
 )
