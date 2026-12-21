@@ -2,9 +2,9 @@ name: Integration Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, testing]
   pull_request:
-    branches: [main]
+    branches: [main, testing]
   workflow_dispatch:
 
 permissions:
@@ -89,19 +89,21 @@ jobs:
           # dpkg/apt y los maintainer scripts no necesitan systemd como PID1:
           # postinst/prerm comprueban /run/systemd/system antes de usar systemctl.
           docker run -d --name "$CONTAINER_NAME" \
+            --security-opt seccomp=unconfined \
             --tmpfs=/run --tmpfs=/run/lock \
             "$IMAGE" sleep infinity
 
       - name: Install dependencies in container
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
-          docker exec "$CONTAINER" bash -c "
+          set -o pipefail
+          docker exec "$CONTAINER" bash -eo pipefail -c "
             apt-get update &&
             apt-get install -y --no-install-recommends \
-              python3 python3-gi python3-apt python3-pip \
+              python3 python3-gi python3-gi-cairo python3-apt python3-pip python3-pytest \
               gir1.2-gtk-3.0 gir1.2-vte-2.91 gir1.2-atk-1.0 \
-              xvfb dbus polkitd needrestart flatpak \
-              dpkg-dev fakeroot curl ca-certificates lsb-release procps kmod \
+              xvfb xauth dbus polkitd pkexec needrestart flatpak \
+              dpkg-dev fakeroot curl ca-certificates lsb-release procps kmod shellcheck desktop-file-utils appstream gnupg grub-common \
               2>&1 | tail -5
           " 2>&1 | tee /tmp/install-deps.log
 
@@ -123,16 +125,19 @@ jobs:
         id: check
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
-          docker exec "$CONTAINER" bash -c "
-            cd /tmp && chmod +x scripts/check.sh &&
-            xvfb-run -a ./scripts/check.sh 2>&1 | tee /tmp/check.log
+          docker exec "$CONTAINER" bash -eo pipefail -c "
+            cd /tmp
+            chmod +x scripts/check.sh
+            id aio-test >/dev/null 2>&1 || useradd -m aio-test
+            chown -R aio-test:aio-test /tmp/scripts /tmp/package /tmp/tests /tmp/ayusos-control-center
+            runuser -u aio-test -- bash -o pipefail -c 'cd /tmp && xvfb-run -a ./scripts/check.sh' 2>&1 | tee /tmp/check.log
           "
 
       - name: Install .deb packages
         id: install
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
-          docker exec "$CONTAINER" bash -c "
+          docker exec "$CONTAINER" bash -eo pipefail -c "
             apt-get update &&
             apt-get install -y --no-install-recommends /tmp/aio-debian-gui.deb /tmp/ayusos-control-center.deb 2>&1 | tee /tmp/install.log
           "
@@ -141,7 +146,8 @@ jobs:
         id: verify-clean
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
-          docker exec "$CONTAINER" bash -c "
+          set -o pipefail
+          docker exec "$CONTAINER" bash -eo pipefail -c "
             dpkg -l aio-debian-gui | grep '^ii' &&
             dpkg -l ayusos-control-center | grep '^ii' &&
             /usr/lib/aio-debian-gui/aio-debian-gui-helper --version &&
@@ -158,9 +164,9 @@ jobs:
         id: pytest
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
-          docker exec "$CONTAINER" bash -c "
+          docker exec "$CONTAINER" bash -eo pipefail -c "
             cd /tmp &&
-            pip3 install --break-system-packages pytest pytest-mock ruff 2>&1 | tail -3 &&
+            python3 -m pip install --break-system-packages pytest-mock ruff 2>&1 | tail -3 &&
             xvfb-run -a python3 -m pytest tests/ -q --tb=short 2>&1 | tee /tmp/pytest.log
           "
 
@@ -168,7 +174,7 @@ jobs:
         id: ruff
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
-          docker exec "$CONTAINER" bash -c "
+          docker exec "$CONTAINER" bash -eo pipefail -c "
             cd /tmp &&
             python3 -m ruff check package/usr/bin/aio-debian-gui package/usr/lib/aio-debian-gui --output-format=github 2>&1 | tee /tmp/ruff.log
           "
@@ -177,7 +183,7 @@ jobs:
         id: purge
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
-          docker exec "$CONTAINER" bash -c "
+          docker exec "$CONTAINER" bash -eo pipefail -c "
             apt-get purge -y ayusos-control-center aio-debian-gui 2>&1 | tee /tmp/purge.log &&
             ! dpkg -l aio-debian-gui 2>/dev/null | grep '^ii' &&
             ! dpkg -l ayusos-control-center 2>/dev/null | grep '^ii' &&
@@ -190,7 +196,7 @@ jobs:
         id: reinstall
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
-          docker exec "$CONTAINER" bash -c "
+          docker exec "$CONTAINER" bash -eo pipefail -c "
             apt-get install -y --no-install-recommends /tmp/aio-debian-gui.deb /tmp/ayusos-control-center.deb 2>&1 | tee /tmp/reinstall.log &&
             dpkg -l aio-debian-gui | grep '^ii' &&
             dpkg -l ayusos-control-center | grep '^ii' &&
