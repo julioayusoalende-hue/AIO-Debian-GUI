@@ -3,6 +3,7 @@
 ## 1.7.0
 
 - Consolidación de la gestión de fuentes APT clásicas y Deb822: detección de entradas activas, continuaciones, componentes y repositorios oficiales, con protección de fuentes de terceros.
+- Reversión de las fuentes Debian ya modificadas si falla una escritura posterior o la renovación de índices, con copias conservadas.
 - Refuerzo del helper y Polkit, validación de identidades, permisos de extensiones privilegiadas y autenticidad de archivos DEB.
 - El gestor de software vuelve a simular las operaciones APT y verifica su huella antes de ejecutarlas. Las instalaciones y actualizaciones no permiten eliminaciones; la cola se detiene si cambia el plan. El bloqueo compartido evita solapar operaciones APT de AiO.
 - Las limpiezas programadas simulan autoremove y se detienen si se proponen instalaciones inesperadas.
