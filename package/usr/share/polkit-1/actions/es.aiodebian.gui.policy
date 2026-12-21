@@ -15,7 +15,6 @@
       <allow_active>auth_admin</allow_active>
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/aio-debian-gui/aio-debian-gui-helper</annotate>
-    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
   </action>
   <action id="es.aiodebian.gui.reloj">
     <description>Activar la sincronización horaria de red</description>
