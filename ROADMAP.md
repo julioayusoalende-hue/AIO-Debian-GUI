@@ -23,7 +23,8 @@ es un plan de desarrollo, no una declaración de funcionalidades verificadas.
 - [x] Ejecutar pruebas locales dirigidas a la modificación transaccional.
 - [x] Revisar diagnóstico Ubuntu y representación Deb822 en el gestor de software.
 - [ ] Validar CI completa y casos reales Debian 12 y 13.
-- [ ] Revisar rollback ante modificación de varios archivos y errores de APT.
+- [x] Revertir fuentes Debian ya modificadas si falla una escritura posterior o la renovación de índices, sin sobreescribir cambios externos detectados; pruebas dirigidas satisfactorias.
+- [ ] Validar rollback multipaquete en Debian real; la habilitación de repositorios oficiales Ubuntu sigue delegada en add-apt-repository.
 
 ## Fase 2 — frontera de privilegios
 
@@ -53,7 +54,7 @@ es un plan de desarrollo, no una declaración de funcionalidades verificadas.
 ## Fase 4 — integración y publicación
 
 - [x] Preparar versión candidata 1.7.0 y changelog sin alterar la estable publicada.
-- [x] Habilitar integración y build sobre PRs destinados a testing; no enmascarar errores por las tuberías de shell.
+- [x] Habilitar integración y build sobre PRs destinados a testing; no enmascarar errores por las tuberías de shell; preparar prueba de actualización desde la base estable 1.6.19 fijada por SHA.
 - [x] Ejecutar pruebas dirigidas locales de APT, Deb822 y frontera de privilegios.
 - [ ] Obtener resultados de la matriz CI; la ejecución local no dispone de Docker, GTK/Xvfb ni pytest.
 
