@@ -618,6 +618,8 @@ for language in ('es', 'en', 'fr', 'zh'):
         expected_deb.add(('firefox', 'deb'))
         expected_deb.add(('chromium', 'deb'))
         expected_deb.add(('gnome-camera', 'deb'))
+    elif w.datos_anfitrion.get('ID') == 'ubuntu' and tuple(map(int, w.datos_anfitrion['VERSION_ID'].split('.'))) >= (26, 4):
+        expected_deb.add(('ghostty', 'deb'))
     assert {key for key in w.recommended_buttons if key[1] == 'deb'} == expected_deb
     assert ('virtualbox', 'deb-download') in w.recommended_buttons
     assert ('feishin', 'flatpak') in w.recommended_buttons
@@ -1061,9 +1063,24 @@ missing_flatpak = app.subprocess.CompletedProcess([], 0, stdout='', stderr='')
 flathub_remote = app.subprocess.CompletedProcess([], 0, stdout='flathub\n', stderr='')
 user_remote_result = app.subprocess.CompletedProcess([], 0, stdout='', stderr='')
 flatpak_install_result = app.subprocess.CompletedProcess([], 0, stdout='', stderr='')
+
+def flatpak_action(install_result=flatpak_install_result, installed=''):
+    """Simula cada comando; la visibilidad de tareas puede consultar remotos varias veces."""
+    def run(command, **kwargs):
+        if command == ['flatpak', 'remotes', '--columns=name']:
+            return flathub_remote
+        if command == ['flatpak', 'list', '--app', '--columns=application']:
+            return app.subprocess.CompletedProcess(command, 0, stdout=installed, stderr='')
+        if command[:4] == ['flatpak', 'remote-add', '--user', '--if-not-exists']:
+            return user_remote_result
+        if command[:4] == ['flatpak', 'install', '--user', '--noninteractive']:
+            return install_result
+        raise AssertionError(f'Comando inesperado: {command}')
+    return run
+
 w.recommended_installed.pop(('vlc', 'flatpak'))
 with patch.object(app.subprocess, 'run',
-                  side_effect=[missing_flatpak, user_remote_result, flatpak_install_result]) as run, \
+                  side_effect=flatpak_action()) as run, \
      patch.object(app.threading, 'Thread', ImmediateThread), \
      patch.object(Gtk.MessageDialog, 'run', return_value=Gtk.ResponseType.OK), \
      patch.object(app.Gio.Subprocess, 'new') as launch:
@@ -1086,7 +1103,7 @@ with patch.object(app.subprocess, 'run',
 
 video_id = 'com.github.unrud.VideoDownloader'
 with patch.object(app.subprocess, 'run',
-                  side_effect=[missing_flatpak, user_remote_result, flatpak_install_result]) as run, \
+                  side_effect=flatpak_action()) as run, \
      patch.object(app.threading, 'Thread', ImmediateThread), \
      patch.object(Gtk.MessageDialog, 'run', return_value=Gtk.ResponseType.OK), \
      patch.object(app.Gio.Subprocess, 'new') as launch:
@@ -1104,7 +1121,7 @@ with patch.object(app.subprocess, 'run',
 
 w.recommended_installed.pop(('video-downloader', 'flatpak'))
 with patch.object(app.subprocess, 'run',
-                  return_value=app.subprocess.CompletedProcess([], 0, stdout=video_id + '\n', stderr='')), \
+                  side_effect=flatpak_action(installed=video_id + '\n')), \
      patch.object(app.threading, 'Thread', ImmediateThread), \
      patch.object(app.Gio.Subprocess, 'new') as launch:
     w._accion_app_recomendada(
@@ -1117,9 +1134,8 @@ with patch.object(app.subprocess, 'run',
 
 w.recommended_installed.pop(('video-downloader', 'flatpak'))
 w.recommended_indicators[('video-downloader', 'flatpak')].hide()
-with patch.object(app.subprocess, 'run', side_effect=[
-        missing_flatpak, user_remote_result,
-        app.subprocess.CompletedProcess([], 1, stdout='', stderr='installation failed')]), \
+with patch.object(app.subprocess, 'run', side_effect=flatpak_action(
+        app.subprocess.CompletedProcess([], 1, stdout='', stderr='installation failed'))), \
      patch.object(app.threading, 'Thread', ImmediateThread), \
      patch.object(Gtk.MessageDialog, 'run', return_value=Gtk.ResponseType.OK), \
      patch.object(w, '_mensaje') as message:
