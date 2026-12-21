@@ -6,6 +6,8 @@ source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 # Verificación real de la función de estado con comandos simulados.
+# La función real se carga mediante source; la redefinición posterior es un mock.
+# shellcheck disable=SC2218
 (
     paquete_instalado() { return 0; }
     dpkg-query() { printf '%s' '1:550.163.01-2'; }
