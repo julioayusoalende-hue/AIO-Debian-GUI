@@ -591,14 +591,16 @@ class SoftwareManagerPage(Gtk.Box):
         self.queue.clear()
         self.show_queue()
 
-    def queue_commands(self, items, page, scope):
+    def queue_commands(self, items, page, scope, fingerprints=None):
         commands = []
         if page == 0:
             for action in ('install', 'upgrade', 'remove'):
                 identifiers = [item['identifier'] for item in items
                                if item['action'] == action]
                 if identifiers:
-                    commands.append(self.admin(action, *identifiers))
+                    if not fingerprints or action not in fingerprints:
+                        raise ValueError('Revisa primero el plan de APT.')
+                    commands.append(self.admin(action, fingerprints[action], *identifiers))
             return commands
         for action in ('install', 'upgrade', 'remove'):
             group = [item for item in items if item['action'] == action]
@@ -629,21 +631,20 @@ class SoftwareManagerPage(Gtk.Box):
 
         def simulate():
             if page != 0:
-                return ''
-            lines = []
+                return '', {}
+            lines, fingerprints = [], {}
             for action in ('install', 'upgrade', 'remove'):
                 identifiers = [item['identifier'] for item in items
                                if item['action'] == action]
                 if not identifiers:
                     continue
-                apt_action = ['install', '--only-upgrade'] if action == 'upgrade' else [action]
-                output = backend.run(
-                    ['/usr/bin/apt-get', '-s', *apt_action, '--', *identifiers])
+                output, fingerprints[action] = backend.simulate_apt(action, identifiers)
                 lines.append(f"== {self.translate(VERBS[action])}: "
                              f"{', '.join(identifiers)} ==\n{output.strip()}")
-            return '\n\n'.join(lines)
+            return '\n\n'.join(lines), fingerprints
 
-        def confirmed(plan):
+        def confirmed(result):
+            plan, fingerprints = result
             if self.destroyed:
                 return
             details = '\n'.join(
@@ -653,25 +654,36 @@ class SoftwareManagerPage(Gtk.Box):
                 details += '\n\n' + plan
             if self.message(self.translate('¿Aplicar %d operaciones?') % len(items),
                             details, confirm=True, accept_label=self.translate('Aplicar')):
-                self.execute_queue(items, page, scope)
+                self.execute_queue(items, page, scope, fingerprints)
 
         self.job(self.translate('Comprobando dependencias…'), simulate, confirmed)
 
-    def execute_queue(self, items, page, scope):
-        commands = self.queue_commands(items, page, scope)
+    def execute_queue(self, items, page, scope, fingerprints=None):
+        commands = self.queue_commands(items, page, scope, fingerprints)
+        apt_groups = [action for action in ('install', 'upgrade', 'remove')
+                      if any(item['action'] == action for item in items)]
 
         def run_all():
-            errors = []
+            errors, completed = [], []
             for index, command in enumerate(commands):
                 try:
                     backend.run_with_progress(
                         command, lambda fraction, index=index: self._informar_progreso((index + fraction) / len(commands)))
                 except (RuntimeError, OSError, ValueError) as exc:
                     errors.append(str(exc))
+                    if page == 0:
+                        break
+                else:
+                    if page == 0:
+                        completed.append(apt_groups[index])
                 self._informar_progreso((index + 1) / len(commands))
-            return errors
+            return errors, completed
 
-        def finished(errors):
+        def finished(result):
+            errors, completed = result
+            if page == 0 and completed:
+                self.queue[:] = [item for item in self.queue if item['action'] not in completed]
+                self.show_queue()
             self.catalogues.clear()
             if errors:
                 self.message(self.translate('La cola no se pudo aplicar por completo'),
@@ -734,10 +746,9 @@ class SoftwareManagerPage(Gtk.Box):
                     'remove': ['uninstall', '-y', '--', identifier]}[action]
             self.modify(f'{verb} {name}', backend.flatpak(scope, *args))
             return
-        apt_action = ['install', '--only-upgrade'] if action == 'upgrade' else [action]
-        simulate = ['/usr/bin/apt-get', '-s', *apt_action, '--', identifier]
-        self.job('Comprobando dependencias…', lambda: backend.run(simulate),
-                 lambda plan: self.modify(f'{verb} {identifier}', self.admin(action, identifier), plan))
+        self.job('Comprobando dependencias…', lambda: backend.simulate_apt(action, [identifier]),
+                 lambda result: self.modify(f'{verb} {identifier}',
+                                            self.admin(action, result[1], identifier), result[0]))
 
     def choose_local_file(self, title, name, pattern):
         dialog = Gtk.FileChooserDialog(title=title, transient_for=self.window,
@@ -850,14 +861,14 @@ class SoftwareManagerPage(Gtk.Box):
             return GLib.SOURCE_CONTINUE
 
         def confirm(result):
-            digest, package, trusted, details = result
+            digest, package, trusted, details, fingerprint = result
             if self.passwordless() and not trusted:
                 details = "Este archivo requiere autenticación de administrador.\n\n" + details
             if self.message('¿Instalar este paquete Debian?', f'{filename}\n\n{details}',
                             confirm=True, accept_label='Instalar'):
                 self.applying_changes = True
-                command = (self.admin('install-trusted-local', digest, package) if trusted else
-                           ['/usr/bin/pkexec', backend.ADMIN, 'install-local', digest])
+                command = (self.admin('install-trusted-local', digest, package, fingerprint) if trusted else
+                           ['/usr/bin/pkexec', backend.ADMIN, 'install-local', digest, fingerprint])
                 self.job('Instalando el paquete…', lambda: backend.install_local_deb(filename, command, self._informar_progreso),
                          installed, privileged=True)
 
