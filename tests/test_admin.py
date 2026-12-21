@@ -272,6 +272,7 @@ class TestTrustedArchive:
 
     def _apt_pkg(self, sources, trusted_source=None):
         mock = MagicMock()
+        mock.config.find_b.return_value = False
         mock.config.find_dir.return_value = str(sources)
         mock.config.find_file.return_value = str(sources / 'missing.list')
         if trusted_source:
@@ -303,6 +304,18 @@ class TestTrustedArchive:
         mock = self._apt_pkg(tmp_path, 'Types: deb\nTrusted: yes\n')
         with patch.dict(sys.modules, {'apt_pkg': mock}):
             assert admin.trusted_archive('test-pkg', DIGEST) is False
+
+    def test_rejects_global_authentication_override(self, tmp_path):
+        mock = self._apt_pkg(tmp_path)
+        mock.config.find_b.side_effect = lambda option, default: option == 'APT::Get::AllowUnauthenticated'
+        with patch.dict(sys.modules, {'apt_pkg': mock}):
+            assert admin.trusted_archive('test-pkg', DIGEST) is False
+
+    def test_rejects_insecure_source_override(self, tmp_path):
+        for option in ('Allow-Insecure', 'Allow-Weak', 'Allow-Downgrade-To-Insecure'):
+            mock = self._apt_pkg(tmp_path, f'Types: deb\n{option}: yes\n')
+            with patch.dict(sys.modules, {'apt_pkg': mock}):
+                assert admin.trusted_archive('test-pkg', DIGEST) is False
 
     def test_rejects_invalid_digest(self):
         assert admin.trusted_archive('test-pkg', 'abc123') is False
