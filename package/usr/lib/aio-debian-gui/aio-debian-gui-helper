@@ -304,7 +304,7 @@ paso_ubuntu_repos() {
 
 pkexec_uid() {
     local uid="${PKEXEC_UID:-}"
-    if [[ ! "$uid" =~ ^[1-9][0-9]*$ ]]; then
+    if [[ ! "$uid" =~ ^[1-9][0-9]{0,9}$ ]] || [ "$uid" -gt 4294967294 ]; then
         err "No se pudo determinar el usuario que solicitó la autorización."
         return 1
     fi
@@ -312,15 +312,15 @@ pkexec_uid() {
 }
 
 pkexec_username() {
-    local uid entry username
+    local uid entry username account_uid
     uid=$(pkexec_uid) || return 1
     entry=$(getent passwd "$uid") || {
         err "No se pudo consultar la cuenta del usuario."
         return 1
     }
-    username=${entry%%:*}
-    if [[ ! "$username" =~ ^[A-Za-z0-9_.-]+[$]?$ ]]; then
-        err "El nombre de usuario contiene caracteres no admitidos."
+    IFS=: read -r username _ account_uid _ _ _ _ <<< "$entry"
+    if [ "$account_uid" != "$uid" ] || [[ ! "$username" =~ ^[a-zA-Z_][a-zA-Z0-9_.-]*[$]?$ ]]; then
+        err "La identidad del usuario solicitante no es válida."
         return 1
     fi
     printf '%s\n' "$username"
@@ -2222,9 +2222,30 @@ CRITICOS=" upgrade onboarding-check-upgrade backports-kernel-mesa revertir-backp
 
 # Hook genérico: cada paquete de distro puede registrar pasos y estados.
 EXTENSION_STATUS_HOOKS=()
-extension_root=${AIO_EXTENSIONS_DIR:-/usr/lib/aio-debian-gui/extensions}
+# Las extensiones son código shell, no una configuración de usuario. Root no
+# admite rutas de desarrollo ni código modificable por cuentas no privilegiadas.
+extension_objeto_confiable() {
+    local ruta="$1" propietario permisos
+    [ ! -L "$ruta" ] || return 1
+    read -r propietario permisos < <(/usr/bin/stat -c '%u %a' -- "$ruta") || return 1
+    [[ "$propietario" == 0 && "$permisos" =~ ^[0-7]{3,4}$ ]] || return 1
+    (( (8#$permisos & 0022) == 0 ))
+}
+
+extension_root=/usr/lib/aio-debian-gui/extensions
+if [ "$EUID" -ne 0 ]; then
+    extension_root=${AIO_EXTENSIONS_DIR:-$extension_root}
+fi
 for extension_helper in "$extension_root"/*/helper.sh; do
     [ -f "$extension_helper" ] || continue
+    if [ "$EUID" -eq 0 ]; then
+        if ! extension_objeto_confiable "$extension_root" ||
+           ! extension_objeto_confiable "$(dirname "$extension_helper")" ||
+           ! extension_objeto_confiable "$extension_helper"; then
+            warn "Se omitió una extensión con permisos o propietario no seguros."
+            continue
+        fi
+    fi
     # shellcheck disable=SC1090
     source "$extension_helper"
 done
@@ -2548,10 +2569,11 @@ main() {
 
     # Idioma de los mensajes de apt/flatpak (pkexec limpia el entorno)
     if [ "${1:-}" = "--lang" ]; then
-        if [[ "${2:-}" =~ ^[A-Za-z0-9_.@-]{1,40}$ ]]; then
-            export LANG="$2"
-        fi
-        shift; [ $# -gt 0 ] && shift
+        [[ "${2:-}" =~ ^[A-Za-z0-9_.@-]{1,40}$ ]] || {
+            err "Idioma no válido."; exit 2;
+        }
+        export LANG="$2"
+        shift 2
     fi
 
     # Ghostty valida su propia versión de Ubuntu sin habilitar el resto del mantenimiento.
@@ -2663,7 +2685,7 @@ main() {
 
     local pasos=() s
     for s in "$@"; do
-        if [ -z "${TITULOS[$s]+x}" ]; then
+        if [[ ! "$s" =~ ^[a-z0-9][a-z0-9-]*$ ]] || [ -z "${TITULOS[$s]+x}" ]; then
             err "Paso desconocido: $s" >&2
             exit 2
         fi
