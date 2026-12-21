@@ -43,6 +43,7 @@ python3 scripts/test-scheduler.py && bien "programación automática de mantenim
 python3 scripts/test-preflight.py && bien "modo de mantenimiento seguro" || fallo "pruebas de mantenimiento seguro"
 python3 scripts/test-grub-settings.py && bien "ajustes de arranque de GRUB y restauración" || fallo "pruebas de GRUB"
 bash scripts/test-upgrade-safety.sh && bien "actualización APT protegida" || fallo "pruebas de actualización APT segura"
+python3 scripts/test-apt-review.py && bien "plan APT revisado y Deb822 del gestor" || fallo "plan APT revisado"
 bash scripts/test-privileged-lock.sh && bien "lock privilegiado compartido" || fallo "pruebas de lock privilegiado"
 bash scripts/test-ayusos-reproducible.sh && bien "DEB AyusOS reproducible" || fallo "pruebas de reproducibilidad AyusOS"
 bash scripts/test-apt-sources-transactional.sh && bien "fuentes APT transaccionales" || fallo "pruebas de fuentes APT transaccionales"
