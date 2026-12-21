@@ -119,7 +119,7 @@ jobs:
             apt-get install -y --no-install-recommends \
               python3 python3-gi python3-gi-cairo python3-apt python3-pip python3-pytest \
               gir1.2-gtk-3.0 gir1.2-vte-2.91 gir1.2-atk-1.0 \
-              xvfb xauth dbus polkitd pkexec needrestart flatpak \
+              xvfb xauth dbus polkitd pkexec needrestart flatpak librsvg2-common shared-mime-info \
               dpkg-dev fakeroot curl ca-certificates lsb-release procps kmod shellcheck desktop-file-utils appstream gnupg grub-common \
               2>&1 | tail -5
           " 2>&1 | tee /tmp/install-deps.log
