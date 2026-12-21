@@ -39,18 +39,35 @@ jobs:
           echo "deb-version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "ayusos-version=$AYUSOS_VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Checkout stable baseline 1.6.19
+        uses: actions/checkout@v4
+        with:
+          ref: 2aae7c964d05c3b489f614945939973265682fe3
+          path: stable-baseline
+          persist-credentials: false
+
+      - name: Build stable baseline for upgrade test
+        run: |
+          set -euo pipefail
+          (cd stable-baseline && bash scripts/build-deb.sh && bash ayusos-control-center/build-deb.sh)
+          mkdir -p dist/baseline
+          cp stable-baseline/dist/aio-debian-gui_*.deb dist/baseline/
+          cp stable-baseline/ayusos-control-center/dist/ayusos-control-center_*.deb dist/baseline/
+
       - name: Upload .deb artifacts
         uses: actions/upload-artifact@v4
         with:
           name: aio-debian-gui-deb
-          path: dist/*.deb
+          path: |
+            dist/*.deb
+            dist/baseline/*.deb
           retention-days: 1
 
   integration-test:
     name: Integration test (${{ matrix.os }})
     needs: build-deb
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -114,23 +131,22 @@ jobs:
           AYUSOS_FILE=$(ls dist/ayusos-control-center_*.deb | head -1)
           docker cp "$DEB_FILE" "$CONTAINER:/tmp/aio-debian-gui.deb"
           docker cp "$AYUSOS_FILE" "$CONTAINER:/tmp/ayusos-control-center.deb"
-          docker cp scripts/ "$CONTAINER:/tmp/scripts/"
-          docker cp package/ "$CONTAINER:/tmp/package/"
-          docker cp tests/ "$CONTAINER:/tmp/tests/"
-          docker cp ayusos-control-center/ "$CONTAINER:/tmp/ayusos-control-center/"
-          docker cp pyproject.toml "$CONTAINER:/tmp/pyproject.toml"
-          docker cp CHANGELOG.md "$CONTAINER:/tmp/CHANGELOG.md"
+          docker cp dist/baseline/aio-debian-gui_1.6.19_all.deb "$CONTAINER:/tmp/aio-stable.deb"
+          docker cp dist/baseline/ayusos-control-center_1.6.19_all.deb "$CONTAINER:/tmp/ayusos-stable.deb"
+          set -o pipefail
+          docker exec "$CONTAINER" mkdir -p /tmp/aio-src
+          git archive HEAD | docker exec -i "$CONTAINER" tar -xf - -C /tmp/aio-src
 
       - name: Run check.sh
         id: check
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
           docker exec "$CONTAINER" bash -eo pipefail -c "
-            cd /tmp
+            cd /tmp/aio-src
             chmod +x scripts/check.sh
             id aio-test >/dev/null 2>&1 || useradd -m aio-test
-            chown -R aio-test:aio-test /tmp/scripts /tmp/package /tmp/tests /tmp/ayusos-control-center
-            runuser -u aio-test -- bash -o pipefail -c 'cd /tmp && xvfb-run -a ./scripts/check.sh' 2>&1 | tee /tmp/check.log
+            chown -R aio-test:aio-test /tmp/aio-src
+            runuser -u aio-test -- bash -o pipefail -c 'cd /tmp/aio-src && xvfb-run -a ./scripts/check.sh' 2>&1 | tee /tmp/check.log
           "
 
       - name: Install .deb packages
@@ -165,9 +181,9 @@ jobs:
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
           docker exec "$CONTAINER" bash -eo pipefail -c "
-            cd /tmp &&
+            cd /tmp/aio-src &&
             python3 -m pip install --break-system-packages pytest-mock ruff 2>&1 | tail -3 &&
-            xvfb-run -a python3 -m pytest tests/ -q --tb=short 2>&1 | tee /tmp/pytest.log
+            runuser -u aio-test -- xvfb-run -a python3 -m pytest tests/ -q --tb=short 2>&1 | tee /tmp/pytest.log
           "
 
       - name: Run Ruff linting
@@ -175,7 +191,7 @@ jobs:
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
           docker exec "$CONTAINER" bash -eo pipefail -c "
-            cd /tmp &&
+            cd /tmp/aio-src &&
             python3 -m ruff check package/usr/bin/aio-debian-gui package/usr/lib/aio-debian-gui --output-format=github 2>&1 | tee /tmp/ruff.log
           "
 
@@ -203,12 +219,28 @@ jobs:
             /usr/lib/aio-debian-gui/aio-debian-gui-helper --version
           "
 
+      - name: Upgrade from stable 1.6.19
+        id: upgrade
+        run: |
+          CONTAINER="${{ steps.container.outputs.container-name }}"
+          docker exec "$CONTAINER" bash -eo pipefail -c '
+            apt-get purge -y ayusos-control-center aio-debian-gui
+            apt-get install -y --no-install-recommends /tmp/aio-stable.deb /tmp/ayusos-stable.deb
+            test "$(/usr/lib/aio-debian-gui/aio-debian-gui-helper --version)" = 1.6.19
+            apt-get install -y --no-install-recommends /tmp/aio-debian-gui.deb /tmp/ayusos-control-center.deb
+            version=$(dpkg-deb -f /tmp/aio-debian-gui.deb Version)
+            test "$(/usr/lib/aio-debian-gui/aio-debian-gui-helper --version)" = "${version#*:}"
+            test -z "$(dpkg --audit)"
+          ' > /tmp/upgrade.log 2>&1 || { cat /tmp/upgrade.log; docker cp /tmp/upgrade.log "$CONTAINER:/tmp/upgrade.log"; exit 1; }
+          cat /tmp/upgrade.log
+          docker cp /tmp/upgrade.log "$CONTAINER:/tmp/upgrade.log"
+
       - name: Collect logs
         if: always()
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
           mkdir -p "logs/${{ matrix.os }}"
-          for f in check install pytest ruff verify-clean purge reinstall install-deps; do
+          for f in check install pytest ruff verify-clean purge reinstall install-deps upgrade; do
             docker cp "$CONTAINER:/tmp/$f.log" "logs/${{ matrix.os }}/" 2>/dev/null || true
           done
 
@@ -230,7 +262,8 @@ jobs:
               "pytest": "${{ steps.pytest.outcome }}",
               "ruff": "${{ steps.ruff.outcome }}",
               "purge": "${{ steps.purge.outcome }}",
-              "reinstall": "${{ steps.reinstall.outcome }}"
+              "reinstall": "${{ steps.reinstall.outcome }}",
+              "upgrade": "${{ steps.upgrade.outcome }}"
             }
           }
           EOF
@@ -269,14 +302,14 @@ jobs:
             echo ""
             echo "**Debian Package Version:** ${{ needs.build-deb.outputs.deb-version }}"
             echo ""
-            echo "| OS | check.sh | Install | Verify | Pytest | Ruff | Purge | Reinstall |"
-            echo "|----|----------|---------|--------|--------|------|-------|-----------|"
+            echo "| OS | check.sh | Install | Verify | Pytest | Ruff | Purge | Reinstall | Upgrade |"
+            echo "|----|----------|---------|--------|--------|------|-------|-----------|---------|"
             for dir in all-logs/integration-logs-*/; do
               report="$dir/matrix-report.json"
               [ -f "$report" ] || continue
               OS=$(jq -r '.os' "$report")
               row="| $OS"
-              for step in check_sh install verify_clean pytest ruff purge reinstall; do
+              for step in check_sh install verify_clean pytest ruff purge reinstall upgrade; do
                 row="$row | $(jq -r ".steps.$step" "$report")"
               done
               echo "$row |"
