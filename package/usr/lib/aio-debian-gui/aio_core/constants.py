@@ -488,10 +488,23 @@ def helper_admite_tarea(ruta, tarea):
     return contenido is not None and "[%s]=" % tarea in contenido
 
 def _regla_passwordless_valida(contenido, username):
-    return (('action.id === "%s"' % POLKIT_ACTION) in contenido
-            and ('action.lookup("program") === "%s"' % HELPER_SISTEMA) in contenido
-            and ("subject.user === %s" % json.dumps(username)) in contenido
-            and "subject.local" in contenido and "subject.active" in contenido)
+    # La presencia de fragmentos no prueba que una regla conceda permisos:
+    # podrían estar comentados o formar parte de otra condición. Reconocer
+    # exclusivamente la regla emitida por AiO (incluidas las versiones previas).
+    if not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_.-]*[$]?", username):
+        return False
+    esperada = (
+        'polkit.addRule(function(action, subject) {'
+        ' if (action.id === "%s" &&'
+        ' action.lookup("program") === "%s" &&'
+        ' subject.user === %s && subject.local && subject.active) {'
+        ' return polkit.Result.YES; } });'
+        % (POLKIT_ACTION, HELPER_SISTEMA, json.dumps(username))
+    )
+    def normalizar(texto):
+        return re.sub(r'"(?:\\.|[^"\\])*"|\s+',
+                      lambda m: m[0] if m[0].startswith('"') else '', texto)
+    return normalizar(contenido) == normalizar(esperada)
 
 
 def _existe_en_anfitrion(ruta):

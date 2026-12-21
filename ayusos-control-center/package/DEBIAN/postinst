@@ -1,6 +1,12 @@
 #!/bin/sh
 set -e
 
+if [ "$1" = configure ]; then
+    /usr/bin/python3 -I /usr/lib/aio-debian-gui/extensions/ayusos/aio-run ayusos_archive || {
+        echo 'No se completó la migración automática del canal de AyusOS; revisa su configuración.' >&2
+    }
+fi
+
 if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
     systemctl daemon-reload
     systemctl enable ayusos-onboarding.service \

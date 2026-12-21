@@ -84,6 +84,8 @@ unshare --user --map-root-user bash -c '
                 [ "$2" -eq 0 ] && [[ "${*:3}" == "dpkg --force-confdef --force-confold --configure -a" ]] || return 2
                 [ "$estado" != reparacion-falla ]
                 return $? ;;
+            apt-simulate-autoremove---no-purge)
+                echo "Remv old-package [1]" ;;
             apt-upgrade)
                 [[ " $* " == *" DPkg::Lock::Timeout=120 "* ]] || return 2
                 case "$estado" in
@@ -108,9 +110,9 @@ unshare --user --map-root-user bash -c '
             *) [ "$codigo" -eq 1 ] ;;
         esac
         case "$estado" in
-            normal) esperado=$(printf "%s\n" apt-update apt-upgrade apt-autoremove---no-purge apt-autoclean) ;;
+            normal) esperado=$(printf "%s\n" apt-update apt-upgrade apt-simulate-autoremove---no-purge apt-autoremove---no-purge apt-autoclean) ;;
             ocupado) esperado=$(printf "%s\n" apt-update apt-upgrade) ;;
-            interrumpido) esperado=$(printf "%s\n" apt-update apt-upgrade dpkg-configure-pending apt-upgrade apt-autoremove---no-purge apt-autoclean) ;;
+            interrumpido) esperado=$(printf "%s\n" apt-update apt-upgrade dpkg-configure-pending apt-upgrade apt-simulate-autoremove---no-purge apt-autoremove---no-purge apt-autoclean) ;;
             reparacion-falla) esperado=$(printf "%s\n" apt-update apt-upgrade dpkg-configure-pending) ;;
             reintento-falla) esperado=$(printf "%s\n" apt-update apt-upgrade dpkg-configure-pending apt-upgrade) ;;
         esac

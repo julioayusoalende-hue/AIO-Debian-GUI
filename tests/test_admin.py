@@ -2,6 +2,7 @@
 
 import os
 import sys
+from contextlib import nullcontext
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -137,7 +138,9 @@ class TestMain:
 
     @pytest.fixture(autouse=True)
     def as_root(self):
-        with patch.object(admin.os, 'geteuid', return_value=0):
+        with patch.object(admin.os, 'geteuid', return_value=0), \
+             patch.object(admin.subprocess, 'run', return_value=MagicMock(returncode=0, stdout='0 upgraded, 0 newly installed, 0 to remove', stderr='')), \
+             patch.object(admin, 'apt_transaction_lock', side_effect=nullcontext):
             yield
 
     def test_requires_root(self):
@@ -156,7 +159,7 @@ class TestMain:
     @patch('software_manager.admin.subprocess.call')
     def test_install(self, mock_call):
         mock_call.return_value = 0
-        assert admin.main(['install', 'pkg1', 'pkg2']) == 0
+        assert admin.main(['install', admin.apt_plan_digest('0 upgraded, 0 newly installed, 0 to remove'), 'pkg1', 'pkg2']) == 0
         args = mock_call.call_args[0][0]
         assert 'install' in args
         assert args[-3:] == ['--', 'pkg1', 'pkg2']
@@ -164,23 +167,23 @@ class TestMain:
     @patch('software_manager.admin.subprocess.call')
     def test_upgrade_uses_only_upgrade(self, mock_call):
         mock_call.return_value = 0
-        assert admin.main(['upgrade', 'pkg1']) == 0
+        assert admin.main(['upgrade', admin.apt_plan_digest('0 upgraded, 0 newly installed, 0 to remove'), 'pkg1']) == 0
         args = mock_call.call_args[0][0]
         assert 'install' in args and '--only-upgrade' in args
 
     @patch('software_manager.admin.subprocess.call')
     def test_remove(self, mock_call):
         mock_call.return_value = 0
-        assert admin.main(['remove', 'pkg1']) == 0
+        assert admin.main(['remove', admin.apt_plan_digest('0 upgraded, 0 newly installed, 0 to remove'), 'pkg1']) == 0
         args = mock_call.call_args[0][0]
         assert 'remove' in args and 'pkg1' in args
 
     @patch('software_manager.admin.subprocess.call')
     def test_rejects_invalid_package_names(self, mock_call):
         with pytest.raises(ValueError):
-            admin.main(['install', 'pkg;reboot'])
+            admin.main(['install', admin.apt_plan_digest('0 upgraded, 0 newly installed, 0 to remove'), 'pkg;reboot'])
         with pytest.raises(ValueError):
-            admin.main(['install', 'PACKAGE'])
+            admin.main(['install', admin.apt_plan_digest('0 upgraded, 0 newly installed, 0 to remove'), 'PACKAGE'])
         mock_call.assert_not_called()
 
     def test_add_source(self, keyring, sources_dir):
@@ -272,6 +275,7 @@ class TestTrustedArchive:
 
     def _apt_pkg(self, sources, trusted_source=None):
         mock = MagicMock()
+        mock.config.find_b.return_value = False
         mock.config.find_dir.return_value = str(sources)
         mock.config.find_file.return_value = str(sources / 'missing.list')
         if trusted_source:
@@ -303,6 +307,18 @@ class TestTrustedArchive:
         mock = self._apt_pkg(tmp_path, 'Types: deb\nTrusted: yes\n')
         with patch.dict(sys.modules, {'apt_pkg': mock}):
             assert admin.trusted_archive('test-pkg', DIGEST) is False
+
+    def test_rejects_global_authentication_override(self, tmp_path):
+        mock = self._apt_pkg(tmp_path)
+        mock.config.find_b.side_effect = lambda option, default: option == 'APT::Get::AllowUnauthenticated'
+        with patch.dict(sys.modules, {'apt_pkg': mock}):
+            assert admin.trusted_archive('test-pkg', DIGEST) is False
+
+    def test_rejects_insecure_source_override(self, tmp_path):
+        for option in ('Allow-Insecure', 'Allow-Weak', 'Allow-Downgrade-To-Insecure'):
+            mock = self._apt_pkg(tmp_path, f'Types: deb\n{option}: yes\n')
+            with patch.dict(sys.modules, {'apt_pkg': mock}):
+                assert admin.trusted_archive('test-pkg', DIGEST) is False
 
     def test_rejects_invalid_digest(self):
         assert admin.trusted_archive('test-pkg', 'abc123') is False

@@ -1,7 +1,65 @@
 # Cambios
 
+## 1.7.0
+
+- Consolidación de la gestión de fuentes APT clásicas y Deb822: detección de entradas activas, continuaciones, componentes y repositorios oficiales, con protección de fuentes de terceros.
+- Reversión de las fuentes Debian ya modificadas si falla una escritura posterior o la renovación de índices, con copias conservadas.
+- Refuerzo del helper y Polkit, validación de identidades, permisos de extensiones privilegiadas y autenticidad de archivos DEB.
+- El gestor de software vuelve a simular las operaciones APT y verifica su huella antes de ejecutarlas. Las instalaciones y actualizaciones no permiten eliminaciones; la cola se detiene si cambia el plan. El bloqueo compartido evita solapar operaciones APT de AiO.
+- Las limpiezas programadas simulan autoremove y se detienen si se proponen instalaciones inesperadas.
+- Pruebas de regresión y extensión de los workflows de integración a testing.
+
+## 1.6.19
+
+- La detección de Flathub comprueba tanto la instalación del sistema como la del usuario; si Flatpak y Flathub ya están disponibles, no ofrece volver a instalarlos.
+
+- En Ubuntu se ocultan las tareas de instalación de AppIndicator, Blur my Shell, Dash to Dock y Tiling Shell, también de las selecciones de mantenimiento.
+
+## 1.6.18
+
+**¡AiO da la bienvenida a Ubuntu 26.10!** Esta versión estrena compatibilidad con Ubuntu 26.10: mantenimiento, gestor de software, Preferencias y diagnóstico, con un icono propio en morado y naranja. Ubuntu se suma a Debian y AyusOS con una identidad visual adaptada a sus colores.
+
+
+- En Ubuntu, el lanzador y las ventanas utilizan una variante morada y naranja del icono de AiO.
+- Se reconoce Ubuntu 26.10 en la interfaz, el asistente y el programador, desbloqueando también la pestaña del gestor de software. HWE permanece limitado a Ubuntu LTS.
+- Preferencias permanece accesible en sistemas no reconocidos sin habilitar operaciones administrativas.
+- El paquete instala el enlace Cairo de PyGObject necesario para dibujar los indicadores del diagnóstico.
+
+## 1.6.17
+
+- Inicio permite editar el nombre de las entradas de GRUB y recuperar su nombre original. Los nombres se guardan por identificador estable y se validan antes de sustituir la configuración, con copia anterior y reversión si falla la regeneración.
+- Se reaplican los nombres después de las actualizaciones habituales de paquetes y kernels, y al actualizar GRUB desde la consola de AiO. Se conserva la selección de arranque al renombrar títulos usados como referencia.
+
+## 1.6.16
+
+- La copia cifrada del navegador incluye las transacciones confirmadas que siguen en el WAL de SQLite. Al restaurar se conserva una copia cifrada del estado anterior.
+- Se retiran los dos botones de exportación de Chrome de la pestaña Backup.
+
+## 1.6.15
+
+- Backup añade accesos a la exportación nativa de Chrome para guardar contraseñas en CSV y marcadores en HTML.
+
+## 1.6.14
+
+- Apps recomendadas incorpora Cámara de GNOME, Kamoso, Baobab e Impression con sus iconos.
+- El Centro de Control de AyusOS incluye los fondos Pliegues claro y oscuro y los registra como pareja en GNOME.
+
+## 1.6.13
+
+- Se corrige la migración del canal de AyusOS 1.4 con el llavero 2.0, cuyo archivo oficial de fuentes venía con permisos 664. La integración valida el canal, normaliza esos permisos a 644 y migra a v3 para detectar AyusOS 1.5.1. No se aceptan repositorios personalizados ni archivos modificables por cualquier usuario.
+
+## 1.6.12
+
+- La integración de AyusOS migra los canales oficiales antiguos al nuevo canal v3 mediante el paquete firmado de AiO. Conserva las claves anteriores, mantiene la verificación de firmas y guarda la configuración previa.
+- Comprobar actualizaciones de AyusOS refresca los índices APT con autorización antes de consultar versiones, para detectar las nuevas correcciones del sistema.
+
 ## 1.6.11
 
+- AyusOS puede abrir el mantenimiento estándar desde «Actualización de paquetes» y consultar un resumen final con operaciones completadas, fallidas y no ejecutadas. «Gestor de software» abre directamente la gestión de aplicaciones.
+
+- Apps recomendadas incluye Chromium con su icono, instalación APT en Debian y alternativa Flatpak.
+
+- Backup incorpora «Navegador web»: copias cifradas y restauración de marcadores y contraseñas por perfil. Chrome y Chromium conservan su clave de Secret Service sin copiar el llavero completo; se protege a los demás perfiles y se guarda una copia anterior antes de restaurar.
 - En AyusOS, la cabecera conserva la marca y versión de la aplicación y omite la línea con el nombre y versión del sistema. Debian y Ubuntu mantienen su identificación.
 - La consola incorpora sudo update-grub y siete comandos de diagnóstico, almacenamiento, paquetes y red, preparados para revisar y ejecutar con Enter.
 - El menú de comandos permite desplazarse para acceder a todas las opciones en pantallas pequeñas.

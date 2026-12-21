@@ -1,0 +1,1 @@
+DPkg::Post-Invoke { "if [ -x /usr/lib/aio-debian-gui/aio-grub-refresh-names ]; then /usr/lib/aio-debian-gui/aio-grub-refresh-names; fi"; };

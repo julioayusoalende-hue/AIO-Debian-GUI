@@ -65,11 +65,12 @@ assert [item['identifier'] for item in page.queue] == ['uno:amd64']
 captured = {}
 
 
-def fake_execute(items, current_page, scope):
-    captured.update(items=items, page=current_page, scope=scope)
+def fake_execute(items, current_page, scope, fingerprints):
+    captured.update(items=items, page=current_page, scope=scope, fingerprints=fingerprints)
 
 
-with patch.object(backend, 'run', return_value=''), \
+approved_plan = 'Inst uno:amd64 (1.0 Debian:stable)\nConf uno:amd64 (1.0 Debian:stable)\n'
+with patch.object(backend, 'run', return_value=approved_plan), \
         patch.object(page, 'message', return_value=True), \
         patch.object(page, 'execute_queue', side_effect=fake_execute):
     page.apply_queue()
@@ -81,6 +82,7 @@ with patch.object(backend, 'run', return_value=''), \
     assert captured, 'No se confirmó la cola'
     assert [item['identifier'] for item in captured['items']] == ['uno:amd64']
     assert captured['page'] == 0 and not page.busy
+    assert captured['fingerprints'] == {'install': backend.apt_plan_digest(approved_plan)}
 
 for error in (None, 'APT devolvió un error de prueba'):
     continuar = Event()

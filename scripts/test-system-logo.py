@@ -24,7 +24,7 @@ gui = source.read_text(encoding="utf-8")
 assert "self._logo_sistema(16)" in gui
 assert "self._logo_sistema(100)" in gui
 assert "GdkPixbuf.Pixbuf.new_from_file_at_scale(" in gui
-for icon in ("brave", "gearlever", "celluloid", "feishin", "gimp", "google-chrome", "handbrake",
+for icon in ("chromium", "brave", "gearlever", "celluloid", "feishin", "gimp", "google-chrome", "handbrake",
              "plex", "spotify", "switcheroo", "video-downloader", "vlc"):
     assert (root / "recommended-icons" / (icon + ".png")).is_file()
 for icon in ("ghostty.svg", "kitty.svg"):

@@ -92,3 +92,10 @@ def test_invalid_marker_is_not_active():
          patch.object(constants, '_existe_en_anfitrion', return_value=False), \
          patch.object(constants, '_directorio_legible_en_anfitrion', return_value=False):
         assert constants.autorizacion_sin_contrasena_activa() is False
+
+def test_rule_with_comment_or_relaxed_condition_is_not_active():
+    assert not constants._regla_passwordless_valida('/*' + VALID_RULE + '*/', 'julio')
+    assert not constants._regla_passwordless_valida(
+        VALID_RULE.replace('subject.active)', 'subject.active || true)'), 'julio')
+    assert not constants._regla_passwordless_valida(VALID_RULE, 'another_user')
+    assert not constants._regla_passwordless_valida(VALID_RULE.replace('julio', 'ju lio'), 'julio')

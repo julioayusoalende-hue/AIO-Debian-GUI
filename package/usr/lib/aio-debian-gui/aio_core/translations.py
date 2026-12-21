@@ -1060,6 +1060,11 @@ TRADUCCIONES["en"].update({
     "No se pudo configurar Flathub para tu usuario. Comprueba que Flatpak y la conexión estén disponibles e inténtalo de nuevo.": "Could not configure Flathub for your user. Check that Flatpak and your connection are available, then try again.",
     "Descarga el paquete .deb oficial desde esta página e instálalo con el gestor de software.": "Download the official .deb package from this page and install it with your software manager.",
     "Cajas de GNOME": "GNOME Boxes",
+    "Cámara de GNOME": "GNOME Camera",
+    "Analiza el uso del disco y muestra qué carpetas ocupan más espacio.": "Analyze disk usage and find the folders that take up the most space.",
+    "Haz fotos y graba vídeos con la cámara desde GNOME.": "Take photos and record videos with your camera from GNOME.",
+    "Haz fotos y graba vídeos con la aplicación de cámara de KDE.": "Take photos and record videos with KDE’s camera app.",
+    "Graba imágenes ISO en memorias USB para crear medios de arranque.": "Write ISO images to USB drives to create bootable media.",
     "Descubre, instala y gestiona aplicaciones Flatpak.": "Discover, install, and manage Flatpak apps.",
     "Crea y ejecuta máquinas virtuales desde GNOME.": "Create and run virtual machines from GNOME.",
     "Navegador web de Mozilla con protección contra rastreadores.": "Mozilla web browser with tracking protection.",
@@ -1140,6 +1145,11 @@ TRADUCCIONES["fr"].update({
     "No se pudo configurar Flathub para tu usuario. Comprueba que Flatpak y la conexión estén disponibles e inténtalo de nuevo.": "Impossible de configurer Flathub pour votre utilisateur. Vérifiez que Flatpak et la connexion sont disponibles, puis réessayez.",
     "Descarga el paquete .deb oficial desde esta página e instálalo con el gestor de software.": "Téléchargez le paquet .deb officiel depuis cette page et installez-le avec le gestionnaire de logiciels.",
     "Cajas de GNOME": "Machines de GNOME",
+    "Cámara de GNOME": "Caméra de GNOME",
+    "Analiza el uso del disco y muestra qué carpetas ocupan más espacio.": "Analysez l’utilisation du disque et repérez les dossiers les plus volumineux.",
+    "Haz fotos y graba vídeos con la cámara desde GNOME.": "Prenez des photos et enregistrez des vidéos avec votre caméra depuis GNOME.",
+    "Haz fotos y graba vídeos con la aplicación de cámara de KDE.": "Prenez des photos et enregistrez des vidéos avec l’application de KDE.",
+    "Graba imágenes ISO en memorias USB para crear medios de arranque.": "Écrivez des images ISO sur des clés USB pour créer des supports de démarrage.",
     "Descubre, instala y gestiona aplicaciones Flatpak.": "Découvrez, installez et gérez les applications Flatpak.",
     "Crea y ejecuta máquinas virtuales desde GNOME.": "Créez et exécutez des machines virtuelles depuis GNOME.",
     "Navegador web de Mozilla con protección contra rastreadores.": "Navigateur web de Mozilla avec protection contre le pistage.",
@@ -1220,6 +1230,11 @@ TRADUCCIONES["zh"].update({
     "No se pudo configurar Flathub para tu usuario. Comprueba que Flatpak y la conexión estén disponibles e inténtalo de nuevo.": "无法为当前用户配置 Flathub。请确认 Flatpak 和网络连接可用后重试。",
     "Descarga el paquete .deb oficial desde esta página e instálalo con el gestor de software.": "请从此官方页面下载 .deb 软件包，并使用软件管理器安装。",
     "Cajas de GNOME": "GNOME 盒子",
+    "Cámara de GNOME": "GNOME 相机",
+    "Analiza el uso del disco y muestra qué carpetas ocupan más espacio.": "分析磁盘使用情况，找出占用空间最大的文件夹。",
+    "Haz fotos y graba vídeos con la cámara desde GNOME.": "在 GNOME 中使用摄像头拍照和录制视频。",
+    "Haz fotos y graba vídeos con la aplicación de cámara de KDE.": "使用 KDE 摄像头应用拍照和录制视频。",
+    "Graba imágenes ISO en memorias USB para crear medios de arranque.": "将 ISO 镜像写入 U 盘以创建可启动介质。",
     "Descubre, instala y gestiona aplicaciones Flatpak.": "发现、安装和管理 Flatpak 应用。",
     "Crea y ejecuta máquinas virtuales desde GNOME.": "在 GNOME 中创建并运行虚拟机。",
     "Navegador web de Mozilla con protección contra rastreadores.": "Mozilla 网页浏览器，提供跟踪保护。",
@@ -2601,3 +2616,90 @@ TRADUCCIONES['en'].update({'Almacenamiento': 'Storage', 'Paquetes': 'Packages', 
 TRADUCCIONES['fr'].update({'Almacenamiento': 'Stockage', 'Paquetes': 'Paquets', 'Red': 'Réseau'})
 
 TRADUCCIONES['zh'].update({'Almacenamiento': '存储', 'Paquetes': '软件包', 'Red': '网络'})
+
+BROWSER_BACKUP_LABELS = [
+    ("Navegador web", "Web browser", "Navigateur web", "网页浏览器"),
+    ("Copias cifradas de marcadores y contraseñas de Chrome, Chromium, Brave y Firefox.",
+     "Encrypted bookmark and password backups for Chrome, Chromium, Brave and Firefox.",
+     "Copies chiffrées des favoris et mots de passe de Chrome, Chromium, Brave et Firefox.",
+     "Chrome、Chromium、Brave 和 Firefox 书签及密码的加密备份。"),
+    ("Copiar datos del navegador", "Back up browser data", "Sauvegarder les données du navigateur", "备份浏览器数据"),
+    ("Restaurar datos del navegador", "Restore browser data", "Restaurer les données du navigateur", "恢复浏览器数据"),
+    ("No se encontraron perfiles compatibles. Abre el navegador una vez y ciérralo por completo.",
+     "No supported profiles found. Open the browser once, then close it completely.",
+     "Aucun profil compatible trouvé. Ouvrez le navigateur une fois, puis fermez-le complètement.",
+     "未找到支持的配置文件。请先打开一次浏览器，然后完全关闭。"),
+    ("Cierra completamente el navegador. La restauración sustituye los datos seleccionados; no los combina.",
+     "Close the browser completely. Restoring replaces the selected data; it does not merge it.",
+     "Fermez complètement le navigateur. La restauration remplace les données sélectionnées sans les fusionner.",
+     "请完全关闭浏览器。恢复会替换所选数据，不会合并。"),
+    ("Perfil del navegador", "Browser profile", "Profil du navigateur", "浏览器配置文件"),
+    ("Marcadores", "Bookmarks", "Favoris", "书签"),
+    ("Contraseñas y clave de cifrado del navegador", "Passwords and browser encryption key",
+     "Mots de passe et clé de chiffrement du navigateur", "密码和浏览器加密密钥"),
+    ("Chrome y Chromium: se incluye solo su clave de Secret Service, nunca el llavero completo. Desbloquea el llavero de la sesión. KWallet sin Secret Service no es compatible. Firefox conserva su contraseña principal, si la tiene. Sus marcadores incluyen el historial.",
+     "Chrome and Chromium: only their Secret Service encryption key is included, never the entire keyring. Unlock your session keyring. KWallet without Secret Service is not supported. Firefox retains its primary password, if set. Its bookmarks include browsing history.",
+     "Chrome et Chromium : seule leur clé de chiffrement Secret Service est incluse, jamais le trousseau complet. Déverrouillez le trousseau de la session. KWallet sans Secret Service n’est pas pris en charge. Firefox conserve son mot de passe principal, le cas échéant. Ses favoris incluent l’historique.",
+     "Chrome 和 Chromium：仅包含其 Secret Service 加密密钥，不包含整个密钥环。请解锁会话密钥环。不支持未启用 Secret Service 的 KWallet。Firefox 会保留已设置的主密码，其书签备份包含浏览历史记录。"),
+    ("Contraseña de la copia (mínimo 8 caracteres)", "Backup password (at least 8 characters)",
+     "Mot de passe de la copie (8 caractères minimum)", "备份密码（至少 8 个字符）"),
+    ("Repetir contraseña", "Repeat password", "Répéter le mot de passe", "再次输入密码"),
+    ("Selecciona los datos y escribe una contraseña de al menos 8 caracteres. Las contraseñas deben coincidir.",
+     "Select data and enter a password of at least 8 characters. The passwords must match.",
+     "Sélectionnez les données et saisissez un mot de passe d’au moins 8 caractères. Les mots de passe doivent correspondre.",
+     "请选择数据并输入至少 8 个字符的密码。两次输入的密码必须相同。"),
+    ("Copia cifrada del navegador (*.gpg)", "Encrypted browser backup (*.gpg)",
+     "Copie chiffrée du navigateur (*.gpg)", "浏览器加密备份 (*.gpg)"),
+    ("Copia cifrada del navegador guardada en %s", "Encrypted browser backup saved to %s",
+     "Copie chiffrée du navigateur enregistrée dans %s", "浏览器加密备份已保存至 %s"),
+    ("La copia no corresponde al navegador o a los datos seleccionados.",
+     "The backup does not match the selected browser or data.",
+     "La copie ne correspond pas au navigateur ou aux données sélectionnés.", "备份与所选浏览器或数据不匹配。"),
+    ("Datos del navegador restaurados. Copia anterior cifrada: %s",
+     "Browser data restored. Encrypted previous-state backup: %s",
+     "Données du navigateur restaurées. Copie chiffrée de l’état précédent : %s", "浏览器数据已恢复。恢复前的加密备份：%s"),
+    ("Se sustituirán los datos seleccionados y, si procede, la clave del navegador en el llavero. Se guardará una copia anterior cifrada con la misma contraseña. Continúa solo si confías en esta copia y mantén cerrado el navegador hasta terminar.",
+     "The selected data and, when applicable, the browser key in your keyring will be replaced. The previous state will be backed up using the same password. Continue only if you trust this backup and keep the browser closed until finished.",
+     "Les données sélectionnées et, le cas échéant, la clé du navigateur dans le trousseau seront remplacées. L’état précédent sera sauvegardé avec le même mot de passe. Continuez uniquement si vous faites confiance à cette copie et gardez le navigateur fermé jusqu’à la fin.",
+     "所选数据及密钥环中相应的浏览器密钥将被替换。恢复前的状态将使用同一密码加密备份。仅在信任此备份时继续，并在完成前保持浏览器关闭。"),
+    ("¿Restaurar los datos del navegador?", "Restore browser data?", "Restaurer les données du navigateur ?", "恢复浏览器数据？"),
+    ("No se pudo completar la copia o restauración del navegador.",
+     "Could not complete browser backup or restore.", "La copie ou la restauration du navigateur a échoué.", "无法完成浏览器备份或恢复。"),
+]
+for language, column in (("en", 1), ("fr", 2), ("zh", 3)):
+    TRADUCCIONES[language].update({row[0]: row[column] for row in BROWSER_BACKUP_LABELS})
+
+TRADUCCIONES['en']['Navegador web de código abierto en el que se basa Google Chrome.'] = 'Open-source web browser on which Google Chrome is based.'
+
+TRADUCCIONES['fr']['Navegador web de código abierto en el que se basa Google Chrome.'] = 'Navigateur web libre sur lequel repose Google Chrome.'
+
+TRADUCCIONES['zh']['Navegador web de código abierto en el que se basa Google Chrome.'] = 'Google Chrome 所基于的开源网页浏览器。'
+
+TRADUCCIONES['en']["Actualización de paquetes"] = 'Package updates'
+
+TRADUCCIONES['fr']["Actualización de paquetes"] = 'Mise à jour des paquets'
+
+TRADUCCIONES['zh']["Actualización de paquetes"] = '软件包更新'
+
+TRADUCCIONES['en']['Al comprobar se actualizan los índices APT con autorización de administrador.'] = 'Checking refreshes APT indexes with administrator authorization.'
+
+TRADUCCIONES['fr']['Al comprobar se actualizan los índices APT con autorización de administrador.'] = 'La vérification actualise les index APT avec une autorisation administrateur.'
+
+TRADUCCIONES['zh']['Al comprobar se actualizan los índices APT con autorización de administrador.'] = '检查时将通过管理员授权刷新 APT 索引。'
+
+GRUB_NAME_LABELS = [
+    ("Editar nombres de entradas", "Edit entry names", "Modifier les noms des entrées", "编辑启动项名称"),
+    ("Nombre original", "Original name", "Nom d’origine", "原始名称"),
+    ("Guardar nombre", "Save name", "Enregistrer le nom", "保存名称"),
+    ("Entrada de GRUB", "GRUB entry", "Entrée de GRUB", "GRUB 启动项"),
+    ("Nombre que aparecerá al arrancar", "Name shown at boot", "Nom affiché au démarrage", "启动时显示的名称"),
+    ("Se regenerará GRUB y se guardará una copia de la configuración anterior.",
+     "GRUB will be regenerated and the previous configuration will be backed up.",
+     "GRUB sera régénéré et la configuration précédente sera sauvegardée.", "将重新生成 GRUB，并备份原有配置。"),
+    ("Escribe un nombre de hasta 120 caracteres sin saltos de línea.",
+     "Enter a name of up to 120 characters without line breaks.",
+     "Saisissez un nom de 120 caractères maximum sans saut de ligne.", "请输入不超过 120 个字符且不含换行的名称。"),
+    ("Regenerando GRUB…", "Regenerating GRUB…", "Régénération de GRUB…", "正在重新生成 GRUB…"),
+]
+for language, column in (("en", 1), ("fr", 2), ("zh", 3)):
+    TRADUCCIONES[language].update({row[0]: row[column] for row in GRUB_NAME_LABELS})

@@ -177,6 +177,9 @@ PYVERSION
 find "$STAGE" -type d -exec chmod 755 {} +
 find "$STAGE" -type f -exec chmod 644 {} +
 chmod 755 "$STAGE/etc/grub.d/31_aio_ayusos" \
+    "$STAGE/etc/kernel/postinst.d/zzzz-aio-grub-names" \
+    "$STAGE/etc/kernel/postrm.d/zzzz-aio-grub-names" \
+    "$STAGE/usr/lib/aio-debian-gui/aio-grub-refresh-names" \
     "$STAGE/usr/lib/aio-debian-gui/software_manager/admin.py" \
     "$STAGE/DEBIAN/postinst" "$STAGE/DEBIAN/prerm" "$STAGE/usr/bin/aio-debian-gui" \
           "$STAGE/usr/lib/aio-debian-gui/"{aio-debian-gui-helper,aio-apt-sources-backup,aio-grub-settings,aio-clock-enable}

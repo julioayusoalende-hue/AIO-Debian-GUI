@@ -41,6 +41,7 @@ CORE_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file_
                                       "../lib/aio-debian-gui"))
 if CORE_DIR not in sys.path:
     sys.path.insert(0, CORE_DIR)
+from aio_core import browser_backup as core_browser_backup  # noqa: E402
 from aio_core import clock as core_clock  # noqa: E402
 from aio_core import desktop_backup as core_desktop_backup  # noqa: E402
 from aio_core import diagnostics as core_diagnostics
@@ -85,7 +86,7 @@ NOTAS_VERSION = os.path.normpath(
 )
 
 # Versión embebida en tiempo de compilación (inyectada por build-deb.sh)
-AIO_DEBIAN_GUI_VERSION = "1.6.11"
+AIO_DEBIAN_GUI_VERSION = "1.7.0"
 
 RECOMMENDED_ICON_DIR = os.path.normpath(
     os.path.join(os.path.dirname(__file__), "../share/aio-debian-gui/recommended-icons")
@@ -311,6 +312,17 @@ APPS_RECOMENDADAS = [
         ],
     },
     {
+        "id": "baobab", "name": "Baobab",
+        "category": "Sistema",
+        "icon": "org.gnome.baobab", "bundled_icon": "baobab.png",
+        "fallback_icon": "drive-harddisk",
+        "description": "Analiza el uso del disco y muestra qué carpetas ocupan más espacio.",
+        "channels": [
+            {"type": "deb", "package": "baobab", "command": "baobab"},
+            {"type": "flatpak", "app_id": "org.gnome.baobab"},
+        ],
+    },
+    {
         "id": "bazaar", "name": "Bazaar",
         "category": "Sistema",
         "icon": "io.github.kolunmi.Bazaar", "bundled_icon": "bazaar.png",
@@ -352,6 +364,16 @@ APPS_RECOMENDADAS = [
         ],
     },
     {
+        "id": "gnome-camera", "name": "Cámara de GNOME",
+        "category": "Multimedia",
+        "icon": "org.gnome.Snapshot", "bundled_icon": "gnome-camera.png",
+        "fallback_icon": "camera-photo",
+        "description": "Haz fotos y graba vídeos con la cámara desde GNOME.",
+        "channels": [
+            {"type": "flatpak", "app_id": "org.gnome.Snapshot"},
+        ],
+    },
+    {
         "id": "celluloid", "name": "Celluloid",
         "category": "Multimedia",
         "icon": "io.github.celluloid_player.Celluloid",
@@ -372,6 +394,16 @@ APPS_RECOMENDADAS = [
         "channels": [
             {"type": "deb", "package": "gnome-boxes", "command": "gnome-boxes"},
             {"type": "flatpak", "app_id": "org.gnome.Boxes"},
+        ],
+    },
+    {
+        "id": "chromium", "name": "Chromium",
+        "category": "Internet",
+        "icon": "chromium", "bundled_icon": "chromium.png",
+        "fallback_icon": "web-browser",
+        "description": "Navegador web de código abierto en el que se basa Google Chrome.",
+        "channels": [
+            {"type": "flatpak", "app_id": "org.chromium.Chromium"},
         ],
     },
     {
@@ -522,6 +554,27 @@ APPS_RECOMENDADAS = [
         "description": "Visor interactivo de procesos y del uso de CPU y memoria en terminal.",
         "channels": [
             {"type": "deb", "package": "htop", "command": "htop"},
+        ],
+    },
+    {
+        "id": "impression", "name": "Impression",
+        "category": "Sistema",
+        "icon": "io.gitlab.adhami3310.Impression", "bundled_icon": "impression.png",
+        "fallback_icon": "drive-removable-media",
+        "description": "Graba imágenes ISO en memorias USB para crear medios de arranque.",
+        "channels": [
+            {"type": "flatpak", "app_id": "io.gitlab.adhami3310.Impression"},
+        ],
+    },
+    {
+        "id": "kamoso", "name": "Kamoso",
+        "category": "Multimedia",
+        "icon": "org.kde.kamoso", "bundled_icon": "kamoso.png",
+        "fallback_icon": "camera-photo",
+        "description": "Haz fotos y graba vídeos con la aplicación de cámara de KDE.",
+        "channels": [
+            {"type": "deb", "package": "kamoso", "command": "kamoso"},
+            {"type": "flatpak", "app_id": "org.kde.kamoso"},
         ],
     },
     {
@@ -1434,12 +1487,23 @@ class VentanaPrincipal(Gtk.Window):
 
         self.datos_anfitrion = datos_distribucion_anfitrion()
         self.distribucion = distribucion_anfitrion(self.datos_anfitrion)
+        self.app_icon = ("aio-debian-gui-ubuntu"
+                         if self.datos_anfitrion.get("ID") == "ubuntu"
+                         and APP_ICON_NAME == "aio-debian-gui" else APP_ICON_NAME)
         self.extensions = [
             ext for ext in load_extensions()
             if getattr(ext, "is_active", lambda: True)()
         ]
         self.canales_recomendados = {app["id"]: app["channels"] for app in APPS_RECOMENDADAS}
         if self.distribucion == "debian":
+            self.canales_recomendados["chromium"] = [
+                {"type": "deb", "package": "chromium", "command": "chromium"},
+                *self.canales_recomendados["chromium"],
+            ]
+            self.canales_recomendados["gnome-camera"] = [
+                {"type": "deb", "package": "gnome-snapshot", "command": "snapshot"},
+                *self.canales_recomendados["gnome-camera"],
+            ]
             self.canales_recomendados["firefox"] = [
                 {"type": "deb", "package": "firefox-esr", "command": "firefox-esr"},
                 *self.canales_recomendados["firefox"],
@@ -1605,7 +1669,7 @@ class VentanaPrincipal(Gtk.Window):
         # Marca de la aplicación proporcionada por extensiones (AyusOS, etc.).
         titulo_app = self._extension_value("app_title", "AiO Debian")
         self.set_title(titulo_app)
-        self.set_icon_name(self._extension_value("app_icon", APP_ICON_NAME))
+        self.set_icon_name(self._extension_value("app_icon", self.app_icon))
         logo = self._extension_value("header_logo", None, 24)
         if logo is not None:
             principal.pack_start(logo, False, False, 0)
@@ -2442,7 +2506,7 @@ class VentanaPrincipal(Gtk.Window):
         pantalla = self.get_screen()
         if not getattr(pantalla, "_aio_estilo_aplicacion", None):
             proveedor = Gtk.CssProvider()
-            proveedor.load_from_data(ESTILO_APLICACION)
+            proveedor.load_from_data(ESTILO_APLICACION.encode('utf-8'))
             Gtk.StyleContext.add_provider_for_screen(
                 pantalla, proveedor, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             pantalla._aio_estilo_aplicacion = proveedor
@@ -2530,7 +2594,8 @@ class VentanaPrincipal(Gtk.Window):
             self.terminal_buttons[clave] = agregar_comando(texto, callback, clave)
 
         self.terminal_buttons["update-grub"] = agregar_comando(
-            "sudo update-grub", self._insertar_comando_terminal, "sudo update-grub")
+            "sudo update-grub", self._insertar_comando_terminal,
+            "sudo update-grub && sudo /usr/lib/aio-debian-gui/aio-grub-refresh-names")
 
         for categoria, lista in (
             ("Diagnóstico", ("systemctl --failed", "journalctl -b -p err --no-pager")),
@@ -2815,6 +2880,9 @@ class VentanaPrincipal(Gtk.Window):
         actualizar = Gtk.Button(label=traducir("Actualizar GRUB"))
         actualizar.connect("clicked", self._accion_grub, "regenerate")
         self.grub_acciones.pack_start(actualizar, False, False, 0)
+        nombres = Gtk.Button(label=traducir("Editar nombres de entradas"))
+        nombres.connect("clicked", self._editar_nombres_grub)
+        self.grub_acciones.pack_start(nombres, False, False, 0)
         self.grub_restaurar = Gtk.Button(label=traducir("Restaurar ajustes del sistema"))
         self.grub_restaurar.set_sensitive(False)
         self.grub_restaurar.connect("clicked", self._accion_grub, "restore")
@@ -2822,6 +2890,7 @@ class VentanaPrincipal(Gtk.Window):
         for boton, icono in ((cargar, "view-refresh-symbolic"),
                              (aplicar, "document-save-symbolic"),
                              (actualizar, "view-refresh-symbolic"),
+                             (nombres, "document-edit-symbolic"),
                              (self.grub_restaurar, "document-revert-symbolic")):
             boton.set_image(Gtk.Image.new_from_icon_name(icono, Gtk.IconSize.BUTTON))
             boton.set_always_show_image(True)
@@ -2829,6 +2898,60 @@ class VentanaPrincipal(Gtk.Window):
         pagina.pack_start(self.grub_mensaje, False, False, 0)
         self.grub_pagina = pagina
         return pagina
+
+    def _editar_nombres_grub(self, _boton):
+        if self.grub_estado is None or self.grub_action_in_progress or not self.grub_pagina.get_sensitive():
+            return
+        entradas = self.grub_estado.get("entries", [])
+        if not entradas:
+            return
+        dialogo = Gtk.Dialog(title=traducir("Editar nombres de entradas"), transient_for=self, modal=True)
+        dialogo.add_button(traducir("Cancelar"), Gtk.ResponseType.CANCEL)
+        dialogo.add_button(traducir("Nombre original"), Gtk.ResponseType.REJECT)
+        dialogo.add_button(traducir("Guardar nombre"), Gtk.ResponseType.OK)
+        dialogo.set_default_response(Gtk.ResponseType.CANCEL)
+        caja = dialogo.get_content_area()
+        caja.set_border_width(12)
+        caja.set_spacing(10)
+        caja.pack_start(etiqueta("Entrada de GRUB"), False, False, 0)
+        selector = Gtk.ComboBoxText()
+        for entrada in entradas:
+            selector.append(entrada["id"], entrada["title"])
+        caja.pack_start(selector, False, False, 0)
+        caja.pack_start(etiqueta("Nombre que aparecerá al arrancar"), False, False, 0)
+        nombre = Gtk.Entry(max_length=120)
+        caja.pack_start(nombre, False, False, 0)
+        ayuda = etiqueta("Se regenerará GRUB y se guardará una copia de la configuración anterior.")
+        ayuda.set_max_width_chars(55)
+        caja.pack_start(ayuda, False, False, 0)
+        error = etiqueta("")
+        caja.pack_start(error, False, False, 0)
+
+        def seleccionar(_combo):
+            entrada = next(item for item in entradas if item["id"] == selector.get_active_id())
+            nombre.set_text(self.grub_estado.get("names", {}).get(entrada["id"],
+                            entrada.get("name", entrada["title"].rsplit(" › ", 1)[-1])))
+
+        selector.connect("changed", seleccionar)
+        selector.set_active(0)
+        dialogo.show_all()
+        while True:
+            respuesta = dialogo.run()
+            if respuesta not in (Gtk.ResponseType.OK, Gtk.ResponseType.REJECT):
+                dialogo.destroy()
+                return
+            valor = nombre.get_text().strip() if respuesta == Gtk.ResponseType.OK else ""
+            if respuesta == Gtk.ResponseType.REJECT or (valor and all(ord(c) >= 32 and not 127 <= ord(c) < 160 for c in valor)):
+                break
+            error.set_text(traducir("Escribe un nombre de hasta 120 caracteres sin saltos de línea."))
+        identificador = selector.get_active_id()
+        dialogo.destroy()
+        argumentos = ["rename", json.dumps({"revision": self.grub_estado["revision"],
+                                           "id": identificador, "name": valor})]
+        self.grub_action_in_progress = True
+        self.grub_mensaje.set_text(traducir("Regenerando GRUB…"))
+        self._actualizar_sensibilidad()
+        threading.Thread(target=self._procesar_grub, args=(argumentos,), daemon=True).start()
 
     def _accion_grub(self, _boton, accion):
         if not self.grub_pagina.get_sensitive() or (accion != "status" and self.grub_estado is None):
@@ -2992,7 +3115,7 @@ class VentanaPrincipal(Gtk.Window):
         self.grub_acciones.set_sensitive(True)
         self.grub_restaurar.set_sensitive(bool(ajustes))
         mensaje = ("GRUB actualizado. Los cambios se aplicarán en el próximo arranque."
-                   if accion == "regenerate" else
+                   if accion in ("regenerate", "rename") else
                    "Los cambios se aplicarán en el próximo arranque." if accion == "apply"
                    else "Ajustes de GRUB cargados.")
         if estado.get("overridden"):
@@ -3045,6 +3168,11 @@ class VentanaPrincipal(Gtk.Window):
                 ("desktop-backup", "Copiar ajustes del escritorio", "document-save-symbolic"),
                 ("desktop-restore", "Restaurar ajustes del escritorio", "document-revert-symbolic"),
             ), self._accion_escritorio),
+            ("Navegador web", "web-browser-symbolic",
+             "Copias cifradas de marcadores y contraseñas de Chrome, Chromium, Brave y Firefox.", (
+                ("browser-backup", "Copiar datos del navegador", "document-save-symbolic"),
+                ("browser-restore", "Restaurar datos del navegador", "document-revert-symbolic"),
+            ), self._accion_navegador),
         ):
             tarjeta, caja = tarjeta_mantenimiento(8)
             tarjeta.set_size_request(330, -1)
@@ -3357,6 +3485,152 @@ class VentanaPrincipal(Gtk.Window):
             self.backup_status.set_text(msg)
             if hasattr(self, "backup_live"):
                 anunciar_live_region(self.backup_live, msg)
+        return GLib.SOURCE_REMOVE
+
+    def _accion_navegador(self, _boton, accion):
+        if (self.backup_action_in_progress or self.en_curso or self.diagnostico_en_curso
+                or self.comprobando_actualizacion or self.programando):
+            return
+        perfiles = core_browser_backup.discover()
+        if not perfiles:
+            self._mensaje(Gtk.MessageType.INFO, "Navegador web",
+                          "No se encontraron perfiles compatibles. Abre el navegador una vez y ciérralo por completo.")
+            return
+        restaurar = accion == "browser-restore"
+        dialogo = Gtk.Dialog(title=traducir("Restaurar datos del navegador" if restaurar
+                                          else "Copiar datos del navegador"),
+                             transient_for=self, modal=True)
+        dialogo.add_button(traducir("Cancelar"), Gtk.ResponseType.CANCEL)
+        dialogo.add_button(traducir("Continuar"), Gtk.ResponseType.OK)
+        dialogo.set_default_response(Gtk.ResponseType.CANCEL)
+        caja = dialogo.get_content_area()
+        caja.set_spacing(8)
+        caja.set_border_width(12)
+        texto = etiqueta(
+            "Cierra completamente el navegador. La restauración sustituye los datos seleccionados; no los combina.")
+        texto.set_max_width_chars(60)
+        caja.pack_start(texto, False, False, 0)
+        perfil = Gtk.ComboBoxText()
+        for indice, datos in enumerate(perfiles):
+            perfil.append(str(indice), datos.label)
+        perfil.set_active(0)
+        caja.pack_start(etiqueta("Perfil del navegador"), False, False, 0)
+        caja.pack_start(perfil, False, False, 0)
+        marcadores = Gtk.CheckButton(label=traducir("Marcadores"))
+        claves = Gtk.CheckButton(label=traducir("Contraseñas y clave de cifrado del navegador"))
+        marcadores.set_active(True)
+        claves.set_active(True)
+        caja.pack_start(marcadores, False, False, 0)
+        caja.pack_start(claves, False, False, 0)
+        aviso = etiqueta(
+            "Chrome y Chromium: se incluye solo su clave de Secret Service, nunca el llavero completo. "
+            "Desbloquea el llavero de la sesión. KWallet sin Secret Service no es compatible. "
+            "Firefox conserva su contraseña principal, si la tiene. Sus marcadores incluyen el historial.")
+        aviso.set_max_width_chars(60)
+        caja.pack_start(aviso, False, False, 0)
+        caja.pack_start(etiqueta("Contraseña de la copia (mínimo 8 caracteres)"), False, False, 0)
+        secreto = Gtk.Entry(visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD)
+        caja.pack_start(secreto, False, False, 0)
+        repeticion = None
+        if not restaurar:
+            caja.pack_start(etiqueta("Repetir contraseña"), False, False, 0)
+            repeticion = Gtk.Entry(visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD)
+            caja.pack_start(repeticion, False, False, 0)
+        validacion = etiqueta("")
+        caja.pack_start(validacion, False, False, 0)
+        dialogo.show_all()
+        while True:
+            respuesta = dialogo.run()
+            if respuesta != Gtk.ResponseType.OK:
+                dialogo.destroy()
+                return
+            componentes = [nombre for nombre, widget in (("bookmarks", marcadores), ("passwords", claves))
+                           if widget.get_active()]
+            contrasena = secreto.get_text()
+            if (componentes and len(contrasena) >= 8
+                    and "\n" not in contrasena and "\0" not in contrasena
+                    and (repeticion is None or contrasena == repeticion.get_text())):
+                seleccionado = perfiles[int(perfil.get_active_id())]
+                break
+            validacion.set_text(traducir("Selecciona los datos y escribe una contraseña de al menos 8 caracteres. Las contraseñas deben coincidir."))
+        secreto.set_text("")
+        if repeticion is not None:
+            repeticion.set_text("")
+        dialogo.destroy()
+        if restaurar:
+            selector = Gtk.FileChooserDialog(title=traducir("Restaurar datos del navegador"),
+                                             transient_for=self, action=Gtk.FileChooserAction.OPEN)
+            selector.add_buttons(traducir("Cancelar"), Gtk.ResponseType.CANCEL,
+                                 traducir("Abrir"), Gtk.ResponseType.OK)
+            filtro = Gtk.FileFilter()
+            filtro.set_name(traducir("Copia cifrada del navegador (*.gpg)"))
+            filtro.add_pattern("*.gpg")
+            selector.add_filter(filtro)
+            carpeta = self.preferencias.get("carpeta_repositorios")
+            if carpeta:
+                selector.set_current_folder(carpeta)
+            ruta = selector.get_filename() if selector.run() == Gtk.ResponseType.OK else None
+            selector.destroy()
+            if not ruta:
+                return
+        else:
+            carpeta = self.preferencias.get("carpeta_repositorios") or self._elegir_carpeta_repositorios()
+            if not carpeta:
+                return
+            nombre = "navegador-" + seleccionado.browser + "-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".gpg"
+            ruta = os.path.join(carpeta, nombre)
+        self.backup_action_in_progress = True
+        self.backup_status.set_text(traducir("Operación en curso"))
+        self._actualizar_sensibilidad()
+        threading.Thread(target=self._procesar_navegador,
+                         args=(accion, seleccionado, componentes, ruta, contrasena), daemon=True).start()
+
+    def _procesar_navegador(self, accion, perfil, componentes, ruta, contrasena, preparados=None):
+        try:
+            if accion == "browser-backup":
+                core_browser_backup.backup(perfil, componentes, Path(ruta), contrasena)
+                mensaje = traducir("Copia cifrada del navegador guardada en %s") % ruta
+            elif preparados is None:
+                meta, archivos = core_browser_backup.read(Path(ruta), contrasena)
+                if meta["browser"] != perfil.browser or not set(componentes) <= set(meta["components"]):
+                    raise ValueError(traducir("La copia no corresponde al navegador o a los datos seleccionados."))
+                GLib.idle_add(self._confirmar_restauracion_navegador, perfil, componentes,
+                              ruta, contrasena, (meta, archivos))
+                return
+            else:
+                directorio = Path(ruta).parent / "recuperacion-navegador"
+                recuperacion = core_browser_backup.restore(
+                    perfil, *preparados, componentes, contrasena, directorio)
+                mensaje = traducir("Datos del navegador restaurados. Copia anterior cifrada: %s") % recuperacion
+        except Exception as error:  # noqa: BLE001
+            GLib.idle_add(self._navegador_finalizado, None, str(error))
+        else:
+            GLib.idle_add(self._navegador_finalizado, mensaje, None)
+
+    def _confirmar_restauracion_navegador(self, perfil, componentes, ruta, contrasena, preparados):
+        detalle = perfil.label + "\n\n" + traducir(
+            "Se sustituirán los datos seleccionados y, si procede, la clave del navegador en el llavero. "
+            "Se guardará una copia anterior cifrada con la misma contraseña. "
+            "Continúa solo si confías en esta copia y mantén cerrado el navegador hasta terminar.")
+        if self._confirmar_escritorio("¿Restaurar los datos del navegador?", detalle):
+            threading.Thread(target=self._procesar_navegador,
+                             args=("browser-restore", perfil, componentes, ruta, contrasena, preparados),
+                             daemon=True).start()
+        else:
+            self._navegador_finalizado("", None)
+        return GLib.SOURCE_REMOVE
+
+    def _navegador_finalizado(self, mensaje, error):
+        self.backup_action_in_progress = False
+        self._actualizar_sensibilidad()
+        if error:
+            titulo = "No se pudo completar la copia o restauración del navegador."
+            self.backup_status.set_text(traducir(titulo))
+            self._mensaje(Gtk.MessageType.ERROR, titulo, error)
+        else:
+            self.backup_status.set_text(mensaje)
+        if hasattr(self, "backup_live"):
+            anunciar_live_region(self.backup_live, self.backup_status.get_text())
         return GLib.SOURCE_REMOVE
 
     def _accion_escritorio(self, _boton, accion):
@@ -5168,8 +5442,10 @@ class VentanaPrincipal(Gtk.Window):
             self.btn_actualizar.set_sensitive(disponible and not self.comprobando_actualizacion
                                              and formato_actualizacion() in ("deb", "flatpak", "appimage"))
         self.chk_sin_contrasena.set_sensitive(disponible and not self.consultando_estados)
-        self.btn_menu.set_sensitive(disponible)
-        self.btn_preferencias_menu.set_sensitive(disponible)
+        self.btn_menu.set_sensitive(True)
+        self.btn_preferencias_menu.set_sensitive(
+            not self.en_curso and not self.comprobando_actualizacion
+            and not self.programando and not operation_coordinator.busy())
         self.btn_programar.set_sensitive(disponible)
         self.btn_borrar.set_sensitive(not self.en_curso)
         if self.btn_actualizar_diagnostico is not None:
@@ -5229,6 +5505,10 @@ class VentanaPrincipal(Gtk.Window):
         self.recommended_retry.set_sensitive(recomendaciones_disponibles and hay_fallidas)
 
     def _visible(self, pid):
+        if pid in ("gnome-ext-appindicator", "gnome-ext-blur-shell",
+                   "gnome-ext-dash-to-dock", "gnome-ext-tiling-shell") and (
+                self.datos_anfitrion.get("ID") == "ubuntu"):
+            return False
         if pid in ("snap-update", "clean-snap"):
             return self.snapd_presente
         if pid in ("backports-kernel-mesa", "revertir-backports"):
@@ -5236,7 +5516,8 @@ class VentanaPrincipal(Gtk.Window):
         if pid == "nvidia-driver":
             return self.distribucion == "debian"
         if pid == "ubuntu-hwe":
-            return self.distribucion == "ubuntu"
+            return (self.distribucion == "ubuntu"
+                    and self.datos_anfitrion.get("VERSION_ID") in ("24.04", "26.04"))
         if pid in ("flatpak-update", "clean-flatpak"):
             return self.flatpak_presente
         if pid == "flatpak-setup":
@@ -5244,12 +5525,13 @@ class VentanaPrincipal(Gtk.Window):
                 return True
             try:
                 result = subprocess.run(
-                    comando_host("flatpak", "remotes", "--system", "--columns=name"),
+                    comando_host("flatpak", "remotes", "--columns=name"),
                     capture_output=True, text=True, timeout=3,
                 )
             except (OSError, subprocess.SubprocessError):
                 return True
-            return result.returncode != 0 or "flathub" not in result.stdout.splitlines()
+            return result.returncode != 0 or "flathub" not in {
+                name.strip() for name in result.stdout.splitlines()}
         if pid in ("gnome-plugin", "ext-manager") or pid in TAREAS_EXTENSIONES_GNOME:
             return self.gnome_presente
         return True
@@ -5397,6 +5679,43 @@ class VentanaPrincipal(Gtk.Window):
             self._mensaje(Gtk.MessageType.INFO, "Nada que hacer", "Activa al menos una tarea.")
             return
         self._comprobar_mantenimiento(pasos)
+
+    def _iniciar_mantenimiento_estandar(self):
+        if self.destruida:
+            return GLib.SOURCE_REMOVE
+        if self.consultando_estados:
+            return GLib.SOURCE_CONTINUE
+        self.notebook.set_current_page(0)
+        self._aplicar_preset(self.botones_preset["estandar"], "estandar")
+        self.resumen_mantenimiento_directo = True
+        self._iniciar(None)
+        return GLib.SOURCE_REMOVE
+
+    def _mostrar_resumen_mantenimiento_directo(self):
+        if not getattr(self, "resumen_mantenimiento_directo", False):
+            return
+        self.resumen_mantenimiento_directo = False
+        nombres = {paso[0]: traducir(paso[1]) for paso in PASOS}
+        simbolos = {"Completada": "✓", "Error": "✗", "No ejecutada": "–"}
+        lineas = [self.estado.get_text(), ""]
+        for tarea, (_etiqueta, estado) in self.resultados_tareas.items():
+            lineas.append(f"{simbolos.get(estado, '–')} {nombres.get(tarea, tarea)}: {traducir(estado)}")
+            if self.errores_tareas.get(tarea):
+                lineas.append(self.errores_tareas[tarea])
+        dialogo = Gtk.Dialog(title=traducir("Actualización de paquetes"), transient_for=self, modal=True)
+        dialogo.add_button(traducir("Cerrar"), Gtk.ResponseType.CLOSE)
+        dialogo.set_default_size(640, 420)
+        dialogo.set_resizable(True)
+        texto = Gtk.TextView(editable=False, cursor_visible=False, wrap_mode=Gtk.WrapMode.WORD_CHAR)
+        texto.set_left_margin(12)
+        texto.set_right_margin(12)
+        texto.set_top_margin(12)
+        texto.set_bottom_margin(12)
+        texto.get_buffer().set_text("\n".join(lineas))
+        dialogo.get_content_area().pack_start(self._scroll_tarjetas(texto), True, True, 0)
+        dialogo.show_all()
+        dialogo.run()
+        dialogo.destroy()
 
     def _comprobar_mantenimiento(self, pasos, **opciones):
         if self.en_curso or self.programando:
@@ -6135,6 +6454,7 @@ class VentanaPrincipal(Gtk.Window):
                 "[-] No se ejecutó ninguna tarea. Comprueba el agente de autenticación de Polkit.\n",
                 "error",
             )
+            self._mostrar_resumen_mantenimiento_directo()
             return
         if codigo == 0 and self.fin_recibido and not self.hubo_errores:
             self.barra.set_fraction(1.0)
@@ -6159,6 +6479,7 @@ class VentanaPrincipal(Gtk.Window):
             self.estado.set_text(msg)
             self._anunciar_estado(msg, "assertive")
             self._escribir("[-] Autenticación cancelada o denegada. No se ha hecho ningún cambio.\n", "error")
+            self._mostrar_resumen_mantenimiento_directo()
             return
         else:
             msg = traducir("Terminó con errores. Revisa el registro.")
@@ -6179,6 +6500,7 @@ class VentanaPrincipal(Gtk.Window):
         except OSError as error:
             self._escribir("[!] No se pudo guardar el historial: %s\n" % error, "aviso")
 
+        self._mostrar_resumen_mantenimiento_directo()
         self._resumir_diagnostico([])
         if self.necesita_reinicio:
             self._preguntar_reinicio()
@@ -6316,7 +6638,7 @@ class VentanaPrincipal(Gtk.Window):
         # (AppImage, Flatpak y Snap). Mostrar el PNG incluido en el paquete.
         icono = os.path.normpath(os.path.join(
             os.path.dirname(__file__),
-            f"../share/icons/hicolor/256x256/apps/{APP_ICON_NAME}.png",
+            f"../share/icons/hicolor/256x256/apps/{self.app_icon}.png",
         ))
         if os.path.isfile(icono):
             try:
@@ -6468,6 +6790,10 @@ def main():
     win.handler_cierre = win.connect("destroy", Gtk.main_quit)
 
     def _post_init():
+        if "--software" in sys.argv[1:]:
+            win._mostrar_gestor_software()
+        if "--maintenance-standard" in sys.argv[1:]:
+            GLib.timeout_add(100, win._iniciar_mantenimiento_estandar)
         if len(sys.argv) == 2 and not sys.argv[1].startswith("-") and win.pagina_software is not None:
             win._mostrar_gestor_software()
             GLib.timeout_add(100, win.pagina_software.open_local_file, os.path.abspath(sys.argv[1]))

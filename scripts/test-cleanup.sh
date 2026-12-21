@@ -31,6 +31,8 @@ getent() {
 }
 runuser() { shift 4; env "$@"; }
 cd /tmp
+# La función real se obtiene del helper antes de sustituirla por un mock.
+# shellcheck disable=SC2218
 test "$(ejecutar_como_usuario_solicitante pwd)" = "$CWD_HOME"
 cd "$OLDPWD"
 

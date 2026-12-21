@@ -1,0 +1,8 @@
+#!/bin/sh
+# Reapply saved titles after package/kernel updates; never regenerate boot code.
+if [ -s /etc/default/grub.d/zz-aio-entry-names.json ]; then
+    /usr/lib/aio-debian-gui/aio-grub-settings reapply || {
+        echo 'AiO: no se pudieron reaplicar los nombres de GRUB. Abre Inicio y usa Actualizar GRUB.' >&2
+    }
+fi
+exit 0

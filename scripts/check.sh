@@ -32,6 +32,7 @@ bash scripts/test-self-update.sh && bien "autoactualización estable segura" || 
 python3 scripts/test-gtk-versions.py && bien "compatibilidad GTK/GDK 3" || fallo "compatibilidad GTK/GDK 3"
 python3 scripts/test-appearance.py && bien "tema automático y preferencia manual" || fallo "pruebas de apariencia"
 bash scripts/test-polkit-escaping.sh && bien "validación de usuario Polkit" || fallo "validación de usuario Polkit"
+python3 scripts/test-privilege-boundary.py && bien "frontera privilegiada y confianza APT" || fallo "frontera privilegiada"
 bash scripts/test-passwordless.sh && bien "reglas Polkit de AiO y Flatpak de usuario" || fallo "pruebas de autorización"
 bash scripts/test-distro.sh && bien "detección Debian/Ubuntu LTS y HWE" || fallo "pruebas de distribución"
 python3 scripts/test-updater.py && bien "actualizador AppImage: versiones y SHA-256" || fallo "pruebas de actualizador"
@@ -42,6 +43,7 @@ python3 scripts/test-scheduler.py && bien "programación automática de mantenim
 python3 scripts/test-preflight.py && bien "modo de mantenimiento seguro" || fallo "pruebas de mantenimiento seguro"
 python3 scripts/test-grub-settings.py && bien "ajustes de arranque de GRUB y restauración" || fallo "pruebas de GRUB"
 bash scripts/test-upgrade-safety.sh && bien "actualización APT protegida" || fallo "pruebas de actualización APT segura"
+python3 scripts/test-apt-review.py && bien "plan APT revisado y Deb822 del gestor" || fallo "plan APT revisado"
 bash scripts/test-privileged-lock.sh && bien "lock privilegiado compartido" || fallo "pruebas de lock privilegiado"
 bash scripts/test-ayusos-reproducible.sh && bien "DEB AyusOS reproducible" || fallo "pruebas de reproducibilidad AyusOS"
 bash scripts/test-apt-sources-transactional.sh && bien "fuentes APT transaccionales" || fallo "pruebas de fuentes APT transaccionales"
@@ -60,6 +62,7 @@ bash scripts/test-backports-rollback.sh && bien "reversión Backports segura" ||
 bash scripts/test-backup-apps.sh && bien "instalación segura de aplicaciones de backup" || fallo "pruebas de aplicaciones de backup"
 python3 scripts/test-apt-sources-backup.py && bien "copia y restauración de repositorios APT" || fallo "pruebas de copias APT"
 python3 scripts/test-desktop-backup.py && bien "copia y restauración de ajustes del escritorio" || fallo "pruebas de copias del escritorio"
+python3 scripts/test-browser-backup.py && bien "copias cifradas del navegador y claves selectivas" || fallo "pruebas de copias del navegador"
 bash scripts/test-recommended-apps.sh && bien "instalación segura de apps recomendadas" || fallo "pruebas de apps recomendadas"
 bash scripts/test-gnome-extensions.sh && bien "extensiones GNOME seguras" || fallo "extensiones GNOME"
 
@@ -83,6 +86,9 @@ if python3 -c 'import gi; gi.require_version("Gtk", "3.0")' >/dev/null 2>&1; the
         bien "navegación de AyusOS en Mantenimiento y Backup" ||
         fallo "pruebas GTK de navegación AyusOS"
     python3 scripts/test-scheduler-ui.py && bien "interfaz de programación" || fallo "pruebas GTK de programación"
+    python3 scripts/test-browser-backup-ui.py && bien "interfaz de copias del navegador" || fallo "pruebas GTK de copias del navegador"
+    python3 scripts/test-maintenance-shortcut-ui.py && bien "acceso de mantenimiento y resumen" || fallo "pruebas GTK del acceso de mantenimiento"
+    python3 scripts/test-grub-names-ui.py && bien "edición de nombres de GRUB" || fallo "pruebas GTK de nombres de GRUB"
 else
     echo "- PyGObject no instalado: se omiten las pruebas de preferencias"
 fi

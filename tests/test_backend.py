@@ -158,11 +158,11 @@ class TestPreviewLocalDeb:
                 'Package: test-pkg\nVersion: 1.0\nArchitecture: all\n'
                 'Description: Test\nDepends: libc6\n',
                 'test-pkg',
-                'The following NEW packages will be installed:\n  test-pkg\n',
+                'The following NEW packages will be installed:\n  test-pkg\nInst test-pkg (1.0 Debian:stable)\n',
             ]
 
             with patch('software_manager.backend.trusted_archive', return_value=False):
-                digest, package, trusted, details = backend.preview_local_deb(deb_path)
+                digest, package, trusted, details, fingerprint = backend.preview_local_deb(deb_path)
 
             assert len(digest) == 64
             assert package == 'test-pkg'

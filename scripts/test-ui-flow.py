@@ -73,6 +73,49 @@ assert ventana_operaciones.pagina_software.get_sensitive()
 ventana_operaciones.destroy()
 
 
+# Ubuntu intermedia mantiene las operaciones comunes sin ofrecer HWE de LTS.
+for version in ('24.04', '26.04', '26.10'):
+    with patch.object(app, 'datos_distribucion_anfitrion',
+                      return_value={'ID': 'ubuntu', 'VERSION_ID': version}):
+        window = app.VentanaPrincipal({'idioma': 'es', 'tema': 'claro', 'modo_simple': False})
+        assert window.distribucion == 'ubuntu'
+        omitidas = {'gnome-ext-appindicator', 'gnome-ext-blur-shell',
+                    'gnome-ext-dash-to-dock', 'gnome-ext-tiling-shell'}
+        assert omitidas.isdisjoint(window.switches)
+        assert omitidas.isdisjoint(window._pasos_seleccionados())
+        for task in omitidas:
+            assert not window._visible(task)
+        with patch.object(window, 'gnome_presente', True):
+            assert window._visible('gnome-ext-caffeine')
+            with patch.object(window, 'datos_anfitrion', {'ID': 'debian'}):
+                assert all(window._visible(task) for task in omitidas)
+
+        assert window.get_icon_name() == 'aio-debian-gui-ubuntu'
+        assert window.btn_preferencias_menu.get_sensitive()
+        with patch.object(Gtk.Dialog, 'run', return_value=Gtk.ResponseType.CANCEL) as run:
+            window._abrir_preferencias(None)
+            run.assert_called_once()
+        assert window._visible('ubuntu-hwe') is (version != '26.10')
+        assert window.grub_pagina.get_sensitive()
+        software = window.pagina_software
+        assert software is not None
+        assert software.is_sensitive() and software.search.is_sensitive()
+        assert software.page.is_sensitive() and software.filters.is_sensitive()
+        software.search.set_text('firefox')
+        assert software.search.get_text() == 'firefox'
+        token = window._iniciar_operacion('Prueba de exclusión del gestor en Ubuntu')
+        assert token is not None
+        assert not software.search.is_sensitive()
+        window._finalizar_operacion(token)
+        assert software.search.is_sensitive() and software.page.is_sensitive()
+        window.destroy()
+with patch.object(app, 'datos_distribucion_anfitrion', return_value={'ID': 'unsupported'}):
+    window = app.VentanaPrincipal({'idioma': 'es', 'tema': 'claro', 'modo_simple': False})
+    assert window.btn_menu.get_sensitive() and window.btn_preferencias_menu.get_sensitive()
+    assert not window.btn_iniciar.get_sensitive()
+    window.destroy()
+
+
 for distro, version, expected in (
     ('debian', '13', ['appimage']),
     ('ubuntu', '24.04', ['appimage']),
@@ -307,14 +350,17 @@ window.destroy()
 preferencias = {'idioma': 'es', 'tema': 'claro', 'modo_simple': False}
 paquete_instalado = app.paquete_instalado
 for flatpak, snap, flathub in (
-    (False, False, False), (True, False, False), (False, True, False), (True, True, True),
+    (False, False, None), (True, False, None), (False, True, None),
+    (True, True, "system"), (True, False, "user"),
 ):
     original_run = app.subprocess.run
 
-    def run_with_remotes(command, *args, **kwargs):
-        if command == ["flatpak", "remotes", "--system", "--columns=name"]:
-            return app.subprocess.CompletedProcess(command, 0, stdout="flathub\n" if flathub else "")
-        return original_run(command, *args, **kwargs)
+    def run_with_remotes(command, *args, _flathub=flathub, _run=original_run, **kwargs):
+        if command in (["flatpak", "remotes", "--system", "--columns=name"],
+                       ["flatpak", "remotes", "--columns=name"]):
+            configured = _flathub and ("--system" not in command or _flathub == "system")
+            return app.subprocess.CompletedProcess(command, 0, stdout="flathub\n" if configured else "")
+        return _run(command, *args, **kwargs)
 
     with patch.object(app.subprocess, 'run', side_effect=run_with_remotes), \
          patch.object(app, 'es_flatpak', return_value=False), \
@@ -328,7 +374,9 @@ for flatpak, snap, flathub in (
             if instalada:
                 assert ventana.filas[tarea].get_parent() is ventana.grupos_tareas[0].get_child()
         assert ventana.botones_preset["flatpak"].get_visible() is flatpak
-        assert ('flatpak-setup' in ventana.switches) is not flathub
+        assert ('flatpak-setup' in ventana.switches) is (not bool(flathub))
+        if flathub:
+            assert 'flatpak-setup' not in ventana._pasos_seleccionados()
         estandar = ventana.botones_preset["estandar"]
         assert estandar.get_style_context().has_class("suggested-action")
         seleccion_inicial = ventana._pasos_seleccionados()
@@ -505,6 +553,7 @@ for language in ('es', 'en', 'fr', 'zh'):
     assert set(w.backup_buttons) == {
         'timeshift', 'deja-dup', 'backup', 'restore', 'folder',
         'desktop-backup', 'desktop-restore',
+        'browser-backup', 'browser-restore',
     }
     assert w.backup_buttons['backup'].get_label() == app.traducir('Copiar repositorios APT')
     assert w.backup_buttons['restore'].get_label() == app.traducir('Restaurar repositorios APT')
@@ -526,15 +575,15 @@ for language in ('es', 'en', 'fr', 'zh'):
     settle()
     assert w.get_size()[0] <= 601, (language, w.get_size())
     assert all(button.get_mapped() for button in w.recommended_buttons.values())
-    assert len(w.recommended_grid.get_children()) == 34
+    assert len(w.recommended_grid.get_children()) == 39
     first = w.recommended_grid.get_child_at_index(0)
     second = w.recommended_grid.get_child_at_index(1)
     assert first.get_allocation().x == second.get_allocation().x
     esperar_disposicion(w, 1160)
     assert first.get_allocation().y == second.get_allocation().y
     assert first.get_allocation().x < second.get_allocation().x
-    expected_names = ['Audacity', 'Bazaar', 'Bitwarden', 'Brave', 'btop', 'Celluloid', 'Cajas de GNOME', 'Deluge', 'Feishin', 'Firefox', 'Flameshot', 'Gear Lever', 'Ghostty', 'GIMP',
-                      'Google Chrome', 'GParted', 'Gradia', 'HandBrake', 'Heroic Games Launcher', 'HPLIP (HP Toolbox)', 'htop', 'Kdenlive', 'Kitty', 'ONLYOFFICE Desktop Editors', 'Plex', 'qBittorrent', 'RetroArch', 'Spotify', 'Steam', 'Switcheroo', 'Video Downloader', 'VirtualBox', 'VLC', 'Zoom Workplace']
+    expected_names = ['Audacity', 'Baobab', 'Bazaar', 'Bitwarden', 'Brave', 'btop', 'Cámara de GNOME', 'Celluloid', 'Cajas de GNOME', 'Chromium', 'Deluge', 'Feishin', 'Firefox', 'Flameshot', 'Gear Lever', 'Ghostty', 'GIMP',
+                      'Google Chrome', 'GParted', 'Gradia', 'HandBrake', 'Heroic Games Launcher', 'HPLIP (HP Toolbox)', 'htop', 'Impression', 'Kamoso', 'Kdenlive', 'Kitty', 'ONLYOFFICE Desktop Editors', 'Plex', 'qBittorrent', 'RetroArch', 'Spotify', 'Steam', 'Switcheroo', 'Video Downloader', 'VirtualBox', 'VLC', 'Zoom Workplace']
     assert [item['name'] for item in app.APPS_RECOMENDADAS] == expected_names
     for index, name in enumerate(expected_names):
         card = w.recommended_grid.get_child_at_index(index).get_child()
@@ -563,10 +612,14 @@ for language in ('es', 'en', 'fr', 'zh'):
     expected_deb = {
         ('audacity', 'deb'), ('btop', 'deb'), ('celluloid', 'deb'), ('deluge', 'deb'), ('flameshot', 'deb'), ('gimp', 'deb'), ('gparted', 'deb'), ('handbrake', 'deb'),
         ('hplip-gui', 'deb'), ('htop', 'deb'), ('kdenlive', 'deb'), ('kitty', 'deb'), ('qbittorrent', 'deb'), ('retroarch', 'deb'), ('vlc', 'deb'),
-        ('gnome-boxes', 'deb'),
+        ('baobab', 'deb'), ('gnome-boxes', 'deb'), ('kamoso', 'deb'),
     }
     if w.distribucion == 'debian':
         expected_deb.add(('firefox', 'deb'))
+        expected_deb.add(('chromium', 'deb'))
+        expected_deb.add(('gnome-camera', 'deb'))
+    elif w.datos_anfitrion.get('ID') == 'ubuntu' and tuple(map(int, w.datos_anfitrion['VERSION_ID'].split('.'))) >= (26, 4):
+        expected_deb.add(('ghostty', 'deb'))
     assert {key for key in w.recommended_buttons if key[1] == 'deb'} == expected_deb
     assert ('virtualbox', 'deb-download') in w.recommended_buttons
     assert ('feishin', 'flatpak') in w.recommended_buttons
@@ -584,6 +637,7 @@ for language in ('es', 'en', 'fr', 'zh'):
         ('audacity', 'org.audacityteam.Audacity'),
         ('bazaar', 'io.github.kolunmi.Bazaar'),
         ('bitwarden', 'com.bitwarden.desktop'),
+        ('chromium', 'org.chromium.Chromium'),
         ('firefox', 'org.mozilla.firefox'),
         ('gnome-boxes', 'org.gnome.Boxes'),
         ('flameshot', 'org.flameshot.Flameshot'),
@@ -815,7 +869,8 @@ for language in ('es', 'en', 'fr', 'zh'):
             w._comprobar_mantenimiento(['upgrade', 'autoclean'])
         ntp.assert_not_called()
         preflight.assert_called_once_with(['upgrade', 'autoclean'])
-        idle.assert_called_once_with(w._terminar_preflight, ['upgrade', 'autoclean'], report, None, {})
+        preflight_callbacks = [call.args for call in idle.call_args_list if call.args[0] == w._terminar_preflight]
+        assert preflight_callbacks == [(w._terminar_preflight, ['upgrade', 'autoclean'], report, None, {})]
         w._poner_ocupado(False)
 
     # Una segunda confirmación cancelada debe liberar el estado ocupado.
@@ -1008,9 +1063,24 @@ missing_flatpak = app.subprocess.CompletedProcess([], 0, stdout='', stderr='')
 flathub_remote = app.subprocess.CompletedProcess([], 0, stdout='flathub\n', stderr='')
 user_remote_result = app.subprocess.CompletedProcess([], 0, stdout='', stderr='')
 flatpak_install_result = app.subprocess.CompletedProcess([], 0, stdout='', stderr='')
+
+def flatpak_action(install_result=flatpak_install_result, installed=''):
+    """Simula cada comando; la visibilidad de tareas puede consultar remotos varias veces."""
+    def run(command, **kwargs):
+        if command == ['flatpak', 'remotes', '--columns=name']:
+            return flathub_remote
+        if command == ['flatpak', 'list', '--app', '--columns=application']:
+            return app.subprocess.CompletedProcess(command, 0, stdout=installed, stderr='')
+        if command[:4] == ['flatpak', 'remote-add', '--user', '--if-not-exists']:
+            return user_remote_result
+        if command[:4] == ['flatpak', 'install', '--user', '--noninteractive']:
+            return install_result
+        raise AssertionError(f'Comando inesperado: {command}')
+    return run
+
 w.recommended_installed.pop(('vlc', 'flatpak'))
 with patch.object(app.subprocess, 'run',
-                  side_effect=[missing_flatpak, user_remote_result, flatpak_install_result]) as run, \
+                  side_effect=flatpak_action()) as run, \
      patch.object(app.threading, 'Thread', ImmediateThread), \
      patch.object(Gtk.MessageDialog, 'run', return_value=Gtk.ResponseType.OK), \
      patch.object(app.Gio.Subprocess, 'new') as launch:
@@ -1033,7 +1103,7 @@ with patch.object(app.subprocess, 'run',
 
 video_id = 'com.github.unrud.VideoDownloader'
 with patch.object(app.subprocess, 'run',
-                  side_effect=[missing_flatpak, user_remote_result, flatpak_install_result]) as run, \
+                  side_effect=flatpak_action()) as run, \
      patch.object(app.threading, 'Thread', ImmediateThread), \
      patch.object(Gtk.MessageDialog, 'run', return_value=Gtk.ResponseType.OK), \
      patch.object(app.Gio.Subprocess, 'new') as launch:
@@ -1051,7 +1121,7 @@ with patch.object(app.subprocess, 'run',
 
 w.recommended_installed.pop(('video-downloader', 'flatpak'))
 with patch.object(app.subprocess, 'run',
-                  return_value=app.subprocess.CompletedProcess([], 0, stdout=video_id + '\n', stderr='')), \
+                  side_effect=flatpak_action(installed=video_id + '\n')), \
      patch.object(app.threading, 'Thread', ImmediateThread), \
      patch.object(app.Gio.Subprocess, 'new') as launch:
     w._accion_app_recomendada(
@@ -1064,9 +1134,8 @@ with patch.object(app.subprocess, 'run',
 
 w.recommended_installed.pop(('video-downloader', 'flatpak'))
 w.recommended_indicators[('video-downloader', 'flatpak')].hide()
-with patch.object(app.subprocess, 'run', side_effect=[
-        missing_flatpak, user_remote_result,
-        app.subprocess.CompletedProcess([], 1, stdout='', stderr='installation failed')]), \
+with patch.object(app.subprocess, 'run', side_effect=flatpak_action(
+        app.subprocess.CompletedProcess([], 1, stdout='', stderr='installation failed'))), \
      patch.object(app.threading, 'Thread', ImmediateThread), \
      patch.object(Gtk.MessageDialog, 'run', return_value=Gtk.ResponseType.OK), \
      patch.object(w, '_mensaje') as message:
@@ -1289,7 +1358,9 @@ inicio, fin = w.buf.get_bounds()
 assert 'error registrado en modo simple' in w.buf.get_text(inicio, fin, True)
 w.destroy()
 
-w = app.VentanaPrincipal({'idioma': 'es', 'tema': 'claro', 'modo_simple': False})
+with patch.object(app, 'datos_distribucion_anfitrion',
+                  return_value={'ID': 'ubuntu', 'VERSION_ID': '26.10'}):
+    w = app.VentanaPrincipal({'idioma': 'es', 'tema': 'claro', 'modo_simple': False})
 w.show_all()
 settle()
 

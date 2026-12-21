@@ -154,6 +154,25 @@ if grep -qE '^-y .*autoremove --purge$' "$TEST_DIR/calls"; then
     echo 'ERROR: se ejecutó una purga vacía'; exit 1
 fi
 
+# El mantenimiento automático simula autoremove y nunca instala paquetes.
+APT_RUTINA=1
+REVISAR_LIMPIEZA=0
+for SIMULATION in 'Inst unexpected [1] (2 Debian:stable)' ''; do
+    reset_calls
+    resultado=0
+    paso_autoremove || resultado=$?
+    if [[ "$SIMULATION" == Inst* ]]; then [ "$resultado" -ne 0 ]; else [ "$resultado" -eq 0 ]; fi
+    if grep -qE '^-y .*autoremove --no-purge$' "$TEST_DIR/calls"; then
+        echo 'ERROR: limpieza rutinaria insegura'; exit 1
+    fi
+done
+SIMULATION='Remv old-package [1]'
+reset_calls
+paso_autoremove
+grep -Fxq -- '-s -o Debug::NoLocking=1 autoremove --no-purge' "$TEST_DIR/calls"
+grep -qE '^-y .*autoremove --no-purge$' "$TEST_DIR/calls"
+APT_RUTINA=0
+
 # La comprobación no debe anunciar éxito cuando falta o falla needrestart.
 (
     command() {
