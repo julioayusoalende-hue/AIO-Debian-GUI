@@ -22,7 +22,19 @@ grep -Fq -- '--flatpak-user-update' "$HELPER"
 grep -Fq 'flatpak --user update -y' "$HELPER"
 # No desactivar la política por defecto para todos ni borrar opciones guardadas.
 grep -Fq '<allow_active>auth_admin</allow_active>' package/usr/share/polkit-1/actions/es.aiodebian.gui.policy
-! grep -Fq '<allow_active>yes</allow_active>' package/usr/share/polkit-1/actions/es.aiodebian.gui.policy
+# Comprobar cada acción por separado: reloj NTP es la excepción fija y acotada.
+python3 - <<'PY'
+from xml.etree import ElementTree as ET
+root = ET.parse('package/usr/share/polkit-1/actions/es.aiodebian.gui.policy').getroot()
+for action in root.findall('action'):
+    defaults = action.find('defaults')
+    assert defaults.findtext('allow_any') == 'no'
+    assert defaults.findtext('allow_inactive') == 'no'
+    expected = 'yes' if action.attrib['id'] == 'es.aiodebian.gui.reloj' else 'auth_admin'
+    assert defaults.findtext('allow_active') == expected, action.attrib['id']
+    assert not any(annot.attrib.get('key') == 'org.freedesktop.policykit.exec.allow_gui'
+                   for annot in action.findall('annotate'))
+PY
 ! grep -Eq 'rm -f.*50-aiodebian-gui' package/DEBIAN/postinst
 grep -Fq 'rm -f /etc/polkit-1/rules.d/50-aiodebian-gui-*.rules' package/DEBIAN/prerm
 grep -Fq 'rm -rf /var/lib/aio-debian-gui/passwordless' package/DEBIAN/prerm
