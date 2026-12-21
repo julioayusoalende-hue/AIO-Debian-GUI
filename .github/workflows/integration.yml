@@ -105,8 +105,9 @@ jobs:
           echo "container-name=$CONTAINER_NAME" >> "$GITHUB_OUTPUT"
           # dpkg/apt y los maintainer scripts no necesitan systemd como PID1:
           # postinst/prerm comprueban /run/systemd/system antes de usar systemctl.
+          # Mantener seccomp de Docker: Glycin detecta las llamadas a namespaces bloqueadas.
           docker run -d --name "$CONTAINER_NAME" \
-            --security-opt seccomp=unconfined \
+            -e LANG=C.UTF-8 -e LC_ALL=C.UTF-8 \
             --tmpfs=/run --tmpfs=/run/lock \
             "$IMAGE" sleep infinity
 
