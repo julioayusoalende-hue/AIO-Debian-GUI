@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.7.0
+
+- Consolidación de la gestión de fuentes APT clásicas y Deb822: detección de entradas activas, continuaciones, componentes y repositorios oficiales, con protección de fuentes de terceros.
+- Refuerzo del helper y Polkit, validación de identidades, permisos de extensiones privilegiadas y autenticidad de archivos DEB.
+- El gestor de software vuelve a simular las operaciones APT y verifica su huella antes de ejecutarlas. Las instalaciones y actualizaciones no permiten eliminaciones; la cola se detiene si cambia el plan. El bloqueo compartido evita solapar operaciones APT de AiO.
+- Las limpiezas programadas simulan autoremove y se detienen si se proponen instalaciones inesperadas.
+- Pruebas de regresión y extensión de los workflows de integración a testing.
+
 ## 1.6.19
 
 - La detección de Flathub comprueba tanto la instalación del sistema como la del usuario; si Flatpak y Flathub ya están disponibles, no ofrece volver a instalarlos.
