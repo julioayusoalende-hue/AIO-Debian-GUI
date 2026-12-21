@@ -130,4 +130,31 @@ cp "$multi" "$tmp/apt/sources.list.d/debian.sources"
 estado_repos "$tmp/apt"
 
 
+
+# Transacción de varias fuentes: restaurar todas si falla APT o una escritura.
+transaction="$tmp/transaction"
+mkdir -p "$transaction/sources.list.d"
+printf '%s\n' 'deb https://deb.debian.org/debian bookworm main' > "$transaction/sources.list"
+printf '%s\n' 'Types: deb' 'URIs: https://deb.debian.org/debian-security' \
+    'Suites: bookworm-security' 'Components: main' > "$transaction/sources.list.d/security.sources"
+cp "$transaction/sources.list" "$tmp/txn-classic"
+cp "$transaction/sources.list.d/security.sources" "$tmp/txn-security"
+asegurar_listas() { return 1; }
+if aplicar_componentes_debian "$transaction"; then exit 1; fi
+cmp "$transaction/sources.list" "$tmp/txn-classic"
+cmp "$transaction/sources.list.d/security.sources" "$tmp/txn-security"
+
+# Un fallo de sustitución del segundo fichero revierte también el primero.
+TEST_TARGET="$transaction/sources.list.d/security.sources"
+asegurar_listas() { echo 'No se debe actualizar APT si falla la escritura'; return 1; }
+if aplicar_componentes_debian "$transaction"; then exit 1; fi
+cmp "$transaction/sources.list" "$tmp/txn-classic"
+cmp "$transaction/sources.list.d/security.sources" "$tmp/txn-security"
+
+FAIL_FINAL_MV=0
+asegurar_listas() { return 0; }
+aplicar_componentes_debian "$transaction"
+grep -Fxq 'deb https://deb.debian.org/debian bookworm main contrib non-free' "$transaction/sources.list"
+grep -Fxq 'Components: main contrib non-free' "$transaction/sources.list.d/security.sources"
+
 echo '✔ Fuentes APT: respaldo previo, sustitución atómica y rechazo de symlinks'
