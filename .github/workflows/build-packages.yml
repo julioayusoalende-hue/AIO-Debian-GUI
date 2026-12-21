@@ -2,9 +2,9 @@ name: Build Debian package
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, testing]
   push:
-    branches: [main]
+    branches: [main, testing]
   workflow_dispatch:
     inputs:
       publish:
