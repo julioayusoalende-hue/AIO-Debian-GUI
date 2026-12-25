@@ -1,0 +1,67 @@
+name: Validar actualización local AiO 2.0.0 y equivalencia de Recovery
+on:
+  push:
+    branches: [ci/ayusos-recovery-2.0.0-package-upgrade]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    container: debian:13
+    steps:
+      - name: Preparar contenedor Debian desechable
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl
+      - uses: actions/download-artifact@v4
+        with:
+          name: aio-debian-gui-2.0.0-candidato
+          run-id: 51853320307
+          github-token: ${{ github.token }}
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: ayusos-recovery-live-lab
+          run-id: 51844562750
+          github-token: ${{ github.token }}
+          path: lab
+      - name: Verificar identidad y contenido de los paquetes
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd candidate
+          printf '%s  %s\n' a1c108d0afdcd9505fcbeed9db0ee079ebc58ad890ecaf23376ef1ee609a8c13 aio-debian-gui_2.0.0_all.deb 4b86a9583b63abe9b95c76e31f943fb9520368538849664d4824ff85d0b47d6c ayusos-control-center_2.0.0_all.deb > /tmp/expected
+          cmp /tmp/expected SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+          test "$(dpkg-deb -f aio-debian-gui_2.0.0_all.deb Version)" = 1:2.0.0
+          test "$(dpkg-deb -f ayusos-control-center_2.0.0_all.deb Version)" = 2.0.0
+          cd ../lab
+          printf '%s  %s\n' 27399acc4285686b6c4bf44d8a2082134fd036d62e549110e90deaff89b1ff47 ayusos-control-center_1.6.20~recoverylab1_all.deb | sha256sum --strict -c
+          dpkg-deb -x ayusos-control-center_1.6.20~recoverylab1_all.deb /tmp/lab-payload
+          dpkg-deb -x ../candidate/ayusos-control-center_2.0.0_all.deb /tmp/candidate-payload
+          diff -r --no-dereference /tmp/lab-payload /tmp/candidate-payload
+          echo AIO_200_RECOVERY_PAYLOAD_IDENTICAL
+      - name: Actualizar desde la versión estable anterior en Debian 13
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir old
+          cd old
+          for p in aio-debian-gui ayusos-control-center; do
+            curl -fsSL --retry 5 --retry-all-errors "https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/download/v1.6.19/${p}_1.6.19_all.deb" -o "${p}_1.6.19_all.deb"
+          done
+          printf '%s  %s\n' ba01c319b49933d09532641f528392578564820a4ae0eeae13f6a3f67cc648cb aio-debian-gui_1.6.19_all.deb 29446b46ef699e7d065aa4f75b65a6b4d52a09189cad406d93ab82c36a434007 ayusos-control-center_1.6.19_all.deb | sha256sum --strict -c
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -o Acquire::Retries=5 install -y --no-install-recommends ./aio-debian-gui_1.6.19_all.deb ./ayusos-control-center_1.6.19_all.deb
+          test "$(dpkg-query -W -f='${Version}' aio-debian-gui)" = 1:1.6.19
+          test "$(dpkg-query -W -f='${Version}' ayusos-control-center)" = 1.6.19
+          cd ../candidate
+          apt-get -s install ./aio-debian-gui_2.0.0_all.deb ./ayusos-control-center_2.0.0_all.deb | tee /tmp/plan
+          if grep -q '^Remv ' /tmp/plan; then exit 1; fi
+          apt-get -o Acquire::Retries=5 install -y --no-install-recommends ./aio-debian-gui_2.0.0_all.deb ./ayusos-control-center_2.0.0_all.deb
+          test "$(dpkg-query -W -f='${Version}' aio-debian-gui)" = 1:2.0.0
+          test "$(dpkg-query -W -f='${Version}' ayusos-control-center)" = 2.0.0
+          dpkg --audit
+          apt-get check
+          echo AIO_200_DEBIAN13_UPGRADE_PASS
