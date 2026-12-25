@@ -12,7 +12,7 @@ from pathlib import Path
 
 from aio_core.constants import comando_host
 
-from . import ayusos_branding, ayusos_diagnostics, ayusos_hardware, ayusos_identity, ayusos_snapshots
+from . import ayusos_branding, ayusos_diagnostics, ayusos_hardware, ayusos_identity, ayusos_snapshots, ayusos_live_recovery
 
 RECOVERY_PARAMETER = "ayusos-recovery"
 _SNAPSHOT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:+-]{0,127}$")
@@ -96,8 +96,24 @@ def restore_snapshot(snapshot_id: str) -> tuple[bool, str]:
     return ayusos_snapshots.restore_timeshift_snapshot(snapshot_id)
 
 
-def execute(action: str, target: str | None = None, *, tags: str | None = None) -> dict:
+def execute(action: str, target: str | None = None, *, tags: str | None = None, device_uuid: str | None = None) -> dict:
     """Ejecuta una acción y devuelve un resultado serializable para la GUI."""
+    live = ayusos_live_recovery.is_live_session()
+    if action == "restore-live":
+        if not live:
+            return {"success": False, "message": "Esta acción sólo se admite desde el USB Live."}
+        ok, message = ayusos_live_recovery.restore_live_snapshot(target or "", device_uuid or "")
+        return {"success": ok, "message": message}
+    if live:
+        if action in {"repair", "grub", "restore", "snapshot-create", "snapshot-delete"}:
+            return {"success": False, "message": "En modo Live no se puede operar sobre la raíz temporal ni restaurar sin seleccionar el disco instalado."}
+        if action in {"snapshots", "snapshot-status"}:
+            result = ayusos_live_recovery.list_live_snapshots()
+            if action == "snapshots" or not result.get("success"):
+                return result
+            status = ayusos_snapshots.get_snapshot_status(timeshift_rows=result["snapshots"])
+            status["live_recovery"] = True
+            return {"success": True, "status": status, "message": result["message"]}
     if action == "branding-plymouth":
         ok = ayusos_branding.set_plymouth_theme(target or "")
         return {"success": ok, "message": "" if ok else "No se pudo aplicar el tema de arranque seleccionado."}
@@ -154,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"success": False, "message": "Se requieren privilegios de administrador."}))
         return 1
     arity = {"repair": 0, "grub": 0, "diagnostics": 0, "snapshots": 0,
-             "restore": 1, "snapshot-status": 0, "snapshot-create": 2, "snapshot-delete": 1,
+             "restore": 1, "restore-live": 2, "snapshot-status": 0, "snapshot-create": 2, "snapshot-delete": 1,
              "hardware-apply": 1, "branding-plymouth": 1, "identity-restore": 0}
     if not args or arity.get(args[0]) != len(args) - 1:
         print(json.dumps({"success": False, "message": "Acción o argumentos no válidos."}))
@@ -168,6 +184,8 @@ def main(argv: list[str] | None = None) -> int:
             files = ayusos_identity.read_identity(base64.b64decode(encoded, validate=True))
             ayusos_identity.restore_system_identity(files)
             result = {"success": True}
+        elif args[0] == "restore-live":
+            result = execute("restore-live", args[1], device_uuid=args[2])
         else:
             result = execute(args[0], args[1] if len(args) >= 2 else None,
                              tags=args[2] if len(args) == 3 else None)

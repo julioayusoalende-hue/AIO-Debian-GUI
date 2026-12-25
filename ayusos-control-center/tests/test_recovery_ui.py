@@ -67,6 +67,35 @@ class RecoveryUITests(unittest.TestCase):
         popen.assert_called_once()
         self.assertIn("gnome-terminal", popen.call_args.args[0])
 
+    def test_live_recovery_displays_device_and_passes_uuid(self):
+        with patch("ayusos.recovery.is_live_session", return_value=True):
+            window = open_recovery(self.parent)
+        self.assertFalse(window.buttons["repair"].get_sensitive())
+        self.assertFalse(window.buttons["grub"].get_sensitive())
+        self.assertFalse(window.restore_button.get_sensitive())
+        uuid = "12345678-1234-1234-1234-123456789abc"
+        window._action_done("snapshots", 0, json.dumps({
+            "success": True, "message": "1 instantánea",
+            "snapshots": [{"id":"2026-12-25_12-00-00", "date":"2026-12-25 12-00-00",
+                           "comment":"Antes de APT", "device":"/dev/vda2",
+                           "device_label":"AyusOS", "device_uuid":uuid}]
+        }), "")
+        row = window.snapshot_store.get_iter_first()
+        self.assertIn(uuid, window.snapshot_store.get_value(row, 3))
+        window.snapshot_view.get_selection().select_iter(row)
+        self.assertTrue(window.restore_button.get_sensitive())
+        with patch.object(Gtk.MessageDialog, "run", return_value=Gtk.ResponseType.NO), \
+             patch.object(window, "_run_action") as action:
+            window._restore_selected(None)
+            action.assert_not_called()
+        with patch.object(Gtk.MessageDialog, "run", return_value=Gtk.ResponseType.YES), \
+             patch.object(window, "_run_action") as action:
+            window._restore_selected(None)
+            action.assert_called_once_with(None, "restore-live", "2026-12-25_12-00-00", uuid)
+        window._action_done("snapshots", 1, json.dumps({"success":False,"message":"Disco desconectado"}),"")
+        self.assertEqual(len(window.snapshot_store), 0)
+        self.assertFalse(window.restore_button.get_sensitive())
+
 
 if __name__ == "__main__":
     unittest.main()

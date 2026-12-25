@@ -15,6 +15,7 @@ from aio_core.constants import (
     traducir,
 )
 from gi.repository import GLib, Gtk
+from .aio_core.ayusos_live_recovery import is_live_session
 
 RECOVERY_HELPER = "/usr/lib/aio-debian-gui/extensions/ayusos/ayusos-recovery"
 
@@ -60,6 +61,7 @@ class RecoveryWindow(Gtk.Window):
         self.token = None
         self.busy = False
         self.buttons = {}
+        self.live = is_live_session()
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         root.get_style_context().add_class("aio-page")
@@ -85,6 +87,10 @@ class RecoveryWindow(Gtk.Window):
         acciones = Gtk.Grid(column_spacing=8, row_spacing=8)
         self._action_button(acciones, "repair", traducir("Reparar APT/dpkg"), 0, 0)
         self._action_button(acciones, "grub", traducir("Regenerar GRUB"), 1, 0)
+        if self.live:
+            for action in ("repair", "grub"):
+                self.buttons[action].set_sensitive(False)
+                self.buttons[action].set_tooltip_text(traducir("No disponible desde la raíz temporal Live."))
         self._action_button(acciones, "diagnostics", traducir("Ejecutar diagnóstico"), 0, 1)
         self._action_button(acciones, "terminal", traducir("Abrir terminal"), 1, 1)
         caja.pack_start(acciones, False, False, 0)
@@ -94,18 +100,24 @@ class RecoveryWindow(Gtk.Window):
         caja_snapshots.pack_start(cabecera_mantenimiento(
             traducir("Restaurar Timeshift"), "drive-harddisk-symbolic"
         ), False, False, 0)
-        self.snapshot_store = Gtk.ListStore(str, str, str)
+        if self.live:
+            caja_snapshots.pack_start(etiqueta(traducir(
+                "Se buscan instantáneas Btrfs de AyusOS en discos desmontados. "
+                "Selecciona la instantánea del disco correcto; los datos personales no se restaurarán."
+            )), False, False, 0)
+        self.snapshot_store = Gtk.ListStore(str, str, str, str, str)
         self.snapshot_view = Gtk.TreeView(model=self.snapshot_store)
         self.snapshot_view.set_headers_visible(True)
-        for index, title in enumerate((
-            traducir("ID"), traducir("Fecha"), traducir("Comentario")
-        )):
+        columns = [traducir("ID"), traducir("Fecha"), traducir("Comentario")]
+        if self.live:
+            columns.append(traducir("Disco (UUID)"))
+        for index, title in enumerate(columns):
             renderer = Gtk.CellRendererText()
             column = Gtk.TreeViewColumn(title, renderer, text=index)
             column.set_resizable(True)
             self.snapshot_view.append_column(column)
         scroll_snapshots = Gtk.ScrolledWindow()
-        scroll_snapshots.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll_snapshots.set_policy(Gtk.PolicyType.AUTOMATIC if self.live else Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll_snapshots.set_size_request(-1, 150)
         scroll_snapshots.add(self.snapshot_view)
         caja_snapshots.pack_start(scroll_snapshots, True, True, 0)
@@ -115,6 +127,9 @@ class RecoveryWindow(Gtk.Window):
         )
         self.restore_button = Gtk.Button(label=traducir("Restaurar seleccionado"))
         self.restore_button.connect("clicked", self._restore_selected)
+        if self.live:
+            self.restore_button.set_sensitive(False)
+            self.snapshot_view.get_selection().connect("changed", self._selection_changed)
         botones_snapshots.pack_start(self.restore_button, False, False, 0)
         caja_snapshots.pack_start(botones_snapshots, False, False, 0)
         root.pack_start(tarjeta_snapshots, True, True, 0)
@@ -165,12 +180,19 @@ class RecoveryWindow(Gtk.Window):
             container.pack_start(button, False, False, 0)
         return button
 
-    def _set_actions_sensitive(self, sensitive):
-        for button in self.buttons.values():
-            button.set_sensitive(sensitive)
-        self.restore_button.set_sensitive(sensitive)
+    def _selection_changed(self, selection):
+        model, row = selection.get_selected()
+        self.restore_button.set_sensitive(not self.busy and bool(row and model.get_value(row, 4)))
 
-    def _run_action(self, _button, action, snapshot_id=None):
+    def _set_actions_sensitive(self, sensitive):
+        for action, button in self.buttons.items():
+            button.set_sensitive(sensitive and not (self.live and action in {"repair", "grub"}))
+        if self.live:
+            self._selection_changed(self.snapshot_view.get_selection())
+        else:
+            self.restore_button.set_sensitive(sensitive)
+
+    def _run_action(self, _button, action, snapshot_id=None, device_uuid=None):
         if self.busy:
             return
         token = self.parent_window._iniciar_operacion(traducir("Recuperación de AyusOS"))
@@ -184,6 +206,8 @@ class RecoveryWindow(Gtk.Window):
         command = comando_host("pkexec", RECOVERY_HELPER, action)
         if snapshot_id:
             command.append(snapshot_id)
+        if device_uuid:
+            command.append(device_uuid)
 
         def worker():
             try:
@@ -217,6 +241,9 @@ class RecoveryWindow(Gtk.Window):
         if message:
             self.output.get_buffer().set_text(message)
         if not success:
+            if action == "snapshots" and self.live:
+                self.snapshot_store.clear()
+                self._selection_changed(self.snapshot_view.get_selection())
             self.status.set_text(traducir("Error: %s") % (
                 message or traducir("la acción de recuperación falló")
             ))
@@ -225,12 +252,21 @@ class RecoveryWindow(Gtk.Window):
         if action == "snapshots":
             self.snapshot_store.clear()
             for snapshot in payload.get("snapshots", []):
+                uuid = str(snapshot.get("device_uuid", ""))
+                device = str(snapshot.get("device", ""))
+                label = str(snapshot.get("device_label", ""))
+                disk = " · ".join(part for part in (device, label, uuid) if part)
                 self.snapshot_store.append([
                     str(snapshot.get("id", "")),
                     str(snapshot.get("date", "")),
                     str(snapshot.get("comment", "")),
+                    disk, uuid,
                 ])
-            self.status.set_text(traducir("Snapshots actualizados."))
+            if self.live:
+                self.status.set_text(payload.get("message", traducir("Snapshots actualizados.")).split("\n")[0])
+                self._selection_changed(self.snapshot_view.get_selection())
+            else:
+                self.status.set_text(traducir("Snapshots actualizados."))
         elif action == "diagnostics":
             self.diagnostics_store.clear()
             diagnostics = payload.get("diagnostics", {})
@@ -246,7 +282,7 @@ class RecoveryWindow(Gtk.Window):
             self.status.set_text(traducir("Diagnóstico: %s/%s OK") % (
                 summary.get("passed", 0), summary.get("total", 0)
             ))
-        elif action == "restore":
+        elif action in {"restore", "restore-live"}:
             self.status.set_text(traducir(
                 "Snapshot restaurado. Reinicia para aplicar los cambios."
             ))
@@ -261,7 +297,9 @@ class RecoveryWindow(Gtk.Window):
             self.status.set_text(traducir("Selecciona un snapshot."))
             return
         snapshot_id = model.get_value(treeiter, 0)
-        if not snapshot_id:
+        device_uuid = model.get_value(treeiter, 4)
+        disk = model.get_value(treeiter, 3)
+        if not snapshot_id or (self.live and not device_uuid):
             return
         dialog = Gtk.MessageDialog(
             transient_for=self,
@@ -270,13 +308,18 @@ class RecoveryWindow(Gtk.Window):
             buttons=Gtk.ButtonsType.YES_NO,
             text=traducir("¿Restaurar el snapshot %s?") % snapshot_id,
         )
-        dialog.format_secondary_text(traducir(
-            "Esta acción revierte el sistema al estado del snapshot y requiere reinicio."
-        ))
+        detail = traducir("Esta acción revierte el sistema al estado del snapshot y requiere reinicio.")
+        if self.live:
+            detail += "\n" + traducir("Disco de destino: %s") % disk
+            detail += "\n" + traducir("Los datos personales no se restaurarán. Comprueba el disco antes de confirmar.")
+        dialog.format_secondary_text(detail)
         response = dialog.run()
         dialog.destroy()
         if response == Gtk.ResponseType.YES:
-            self._run_action(None, "restore", snapshot_id)
+            if self.live:
+                self._run_action(None, "restore-live", snapshot_id, device_uuid)
+            else:
+                self._run_action(None, "restore", snapshot_id)
 
     def _open_terminal(self, _button):
         try:

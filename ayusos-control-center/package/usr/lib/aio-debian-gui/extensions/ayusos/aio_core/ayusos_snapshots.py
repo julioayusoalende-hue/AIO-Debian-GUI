@@ -202,7 +202,7 @@ def trigger_grub_btrfs_update() -> tuple[bool, str]:
         return False, str(e)
 
 
-def get_snapshot_status() -> dict:
+def get_snapshot_status(*, timeshift_rows=None) -> dict:
     """Estado general de snapshots para UI."""
     config = get_effective_config()
     return {
@@ -214,7 +214,7 @@ def get_snapshot_status() -> dict:
         "grub_btrfs_enabled": config.snapshots.grub_btrfs,
         "schedule": config.snapshots.schedule,
         "retention": config.snapshots.retention,
-        "timeshift_snapshots": list_timeshift_snapshots()[:10],  # últimos 10
+        "timeshift_snapshots": (list_timeshift_snapshots() if timeshift_rows is None else timeshift_rows)[:10],
         "btrfs_snapshots": list_btrfs_snapshots()[:10],
     }
 
