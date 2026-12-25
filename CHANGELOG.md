@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.6.20
+
+- El modo Recovery Live de AyusOS localiza instantáneas Btrfs de instalaciones reconocibles y muestra el disco y su UUID antes de restaurar.
+- La restauración requiere seleccionar y confirmar el destino exacto; se excluyen instantáneas con datos personales y se bloquean las operaciones de reparación de la sesión Live que no tienen un destino instalado seguro.
+- En sistemas ya instalados se conserva el funcionamiento habitual de Timeshift.
+
 ## 1.6.19
 
 - La detección de Flathub comprueba tanto la instalación del sistema como la del usuario; si Flatpak y Flathub ya están disponibles, no ofrece volver a instalarlos.
