@@ -1,0 +1,31 @@
+name: Publicar canal APT firmado AiO 2.0.0 mediante flujo oficial
+on:
+  push:
+    branches: [ci/dispatch-signed-apt-2.0.0]
+    paths: ['.github/workflows/dispatch-signed-apt-2.0.0.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  dispatch:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AIO-Debian-GUI
+    steps:
+      - name: Confirmar estable exacta y ejecutar el publicador oficial
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha | grep -Fx 9f730b6a5a4b7bd082d9069659f036593fdb331c
+          gh api "repos/$GH_REPO/git/ref/tags/v2.0.0" --jq .object.sha | grep -Fx 9f6814eabc5021cc0976e550f23b6834351da638
+          gh release view --json isDraft,isPrerelease,tagName,assets | jq -e '.tagName=="v2.0.0" and (.isDraft|not) and (.isPrerelease|not) and (.assets|length)==3'
+          mkdir verified
+          gh release download v2.0.0 --dir verified --pattern '*.deb' --pattern SHA256SUMS
+          cd verified
+          printf '%s  %s\n%s  %s\n' a1c108d0afdcd9505fcbeed9db0ee079ebc58ad890ecaf23376ef1ee609a8c13 aio-debian-gui_2.0.0_all.deb 4b86a9583b63abe9b95c76e31f943fb9520368538849664d4824ff85d0b47d6c ayusos-control-center_2.0.0_all.deb > /tmp/expected
+          cmp /tmp/expected SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+          gh workflow view publish-apt.yml --yaml
+          gh workflow run publish-apt.yml --ref main
+          echo AIO_200_OFFICIAL_APT_DISPATCH_REQUESTED
