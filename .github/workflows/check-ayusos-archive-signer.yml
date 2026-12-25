@@ -1,0 +1,32 @@
+name: Comprobar disponibilidad de firmante AyusOS v3
+on:
+  push:
+    branches: [ci/check-ayusos-archive-signer]
+    paths: ['.github/workflows/check-ayusos-archive-signer.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Comprobar únicamente huella de clave existente, sin mostrar ni exportar claves
+        shell: bash
+        env:
+          AYUSOS_SIGNER: ${{ secrets.AYUSOS_GPG_PRIVATE_KEY }}
+          AIO_SIGNER: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$RUNNER_TEMP/verify-signer"
+          mkdir -m700 "$GNUPGHOME"
+          trap 'gpgconf --kill gpg-agent >/dev/null 2>&1 || true; rm -rf "$GNUPGHOME"' EXIT
+          for name in AYUSOS_SIGNER AIO_SIGNER; do
+            value="${!name}"
+            if [[ -n "$value" ]]; then
+              printf '%s' "$value" | gpg --batch --import >/dev/null 2>&1 || true
+            fi
+          done
+          if gpg --batch --list-secret-keys D4556BDD015EBB368A903913B9EBD8201A2EEA9E >/dev/null 2>&1; then
+            echo AYUSOS_V3_SIGNER_AVAILABLE
+          else
+            echo AYUSOS_V3_SIGNER_NOT_AVAILABLE
+          fi
