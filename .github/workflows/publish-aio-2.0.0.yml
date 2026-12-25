@@ -1,0 +1,83 @@
+name: Publicar AiO Debian GUI 2.0.0 estable autorizada
+on:
+  push:
+    branches: [ci/publish-aio-2.0.0]
+    paths: ['.github/workflows/publish-aio-2.0.0.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-aio-2.0.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AIO-Debian-GUI
+      TAG: v2.0.0
+      TARGET: 9f6814eabc5021cc0976e550f23b6834351da638
+      AIO: aio-debian-gui_2.0.0_all.deb
+      CENTER: ayusos-control-center_2.0.0_all.deb
+      AIO_SHA: a1c108d0afdcd9505fcbeed9db0ee079ebc58ad890ecaf23376ef1ee609a8c13
+      CENTER_SHA: 4b86a9583b63abe9b95c76e31f943fb9520368538849664d4824ff85d0b47d6c
+    steps:
+      - name: Descargar solo los paquetes exactos verificados
+        uses: actions/download-artifact@v4
+        with:
+          name: aio-debian-gui-2.0.0-candidato
+          run-id: 51853320307
+          github-token: ${{ github.token }}
+          path: release-assets
+      - name: Verificar artefactos, publicar borrador y comprobar descargas
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 3
+          printf '%s  %s\n%s  %s\n' "$AIO_SHA" "$AIO" "$CENTER_SHA" "$CENTER" > /tmp/expected
+          cmp /tmp/expected SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+          test "$(dpkg-deb -f "$AIO" Version)" = 1:2.0.0
+          test "$(dpkg-deb -f "$CENTER" Version)" = 2.0.0
+          gh api "repos/$GH_REPO/commits/$TARGET" --jq .sha | grep -Fx "$TARGET"
+          gh release view --json tagName --jq .tagName | grep -Fx v1.6.19
+          if gh release view "$TAG" >/dev/null 2>&1; then echo 'Ya existe la release; no se sobrescribe'; exit 1; fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then echo 'Ya existe la etiqueta; no se sobrescribe'; exit 1; fi
+          cat >/tmp/release-notes.md <<'EOF'
+          ## AiO Debian GUI 2.0.0
+
+          Nueva versión estable de AiO y su integración con AyusOS Linux.
+
+          - Recovery Live de AyusOS localiza instantáneas Btrfs de instalaciones reconocibles y muestra el disco y su UUID.
+          - La restauración exige seleccionar y confirmar el destino exacto. Se excluyen instantáneas que incluyen los datos personales y se bloquean las operaciones de reparación contra la sesión Live sin un sistema instalado identificado.
+          - Se mantiene el funcionamiento habitual de Timeshift en el sistema instalado. La recuperación Live requiere una instalación AyusOS Btrfs reconocible; no es una herramienta universal de reparación de GRUB.
+
+          **Validación:** comprobaciones oficiales, 164 pruebas automatizadas, actualización de AiO 1.6.19 a 2.0.0 en Debian 13 sin retirar paquetes y equivalencia del contenido Recovery con el paquete de laboratorio verificado. Ensayo gráfico real en una VM UEFI: selección entre dos destinos Btrfs reconocibles con UUID diferentes, cancelación, restauración mediante Polkit, arranque posterior, datos personales y segundo disco preservados.
+
+          [Compilación y pruebas](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/51853320307) · [Actualización de paquetes](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/51854173723) · [Prueba real de Recovery](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51853043673)
+
+          Los paquetes DEB incluyen SHA256SUMS. Verifica los archivos antes de instalar. Para AyusOS, utiliza el repositorio APT firmado cuando se complete la sincronización.
+          EOF
+          gh release create "$TAG" "$AIO" "$CENTER" SHA256SUMS --target "$TARGET" --title "AiO Debian GUI 2.0.0" --notes-file /tmp/release-notes.md --draft
+          gh release view "$TAG" --json isDraft,tagName,targetCommitish,assets | jq -e --arg target "$TARGET" '.isDraft and .tagName=="v2.0.0" and .targetCommitish==$target and (.assets|length)==3'
+          mkdir ../draft-verify
+          gh release download "$TAG" --dir ../draft-verify --pattern '*'
+          for f in "$AIO" "$CENTER" SHA256SUMS; do cmp "$f" "../draft-verify/$f"; done
+          echo AIO_200_DRAFT_ASSETS_IDENTICAL
+          gh release edit "$TAG" --draft=false --latest
+      - name: Verificar publicación y descargas públicas
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json isDraft,isPrerelease,tagName,assets,url | jq -e '.isDraft==false and .isPrerelease==false and .tagName=="v2.0.0" and (.assets|length)==3'
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha | grep -Fx "$TARGET"
+          mkdir public-download
+          for f in "$AIO" "$CENTER" SHA256SUMS; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/$GH_REPO/releases/download/$TAG/$f" -o "public-download/$f"
+            cmp "release-assets/$f" "public-download/$f"
+          done
+          cd public-download
+          sha256sum --strict -c SHA256SUMS
+          sha256sum "$AIO" "$CENTER" SHA256SUMS
+          echo AIO_200_PUBLIC_RELEASE_ASSETS_IDENTICAL
