@@ -1,0 +1,94 @@
+name: Verificar públicamente APT firmado AiO 2.0.0
+on:
+  push:
+    branches: [ci/verify-signed-apt-2.0.0]
+    paths: ['.github/workflows/verify-signed-apt-2.0.0.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aio-debian-gui-2.0.0-candidato
+          run-id: 51853320307
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verificar firma pública, índices y ambos DEB
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' a1c108d0afdcd9505fcbeed9db0ee079ebc58ad890ecaf23376ef1ee609a8c13 candidate/aio-debian-gui_2.0.0_all.deb | sha256sum --strict -c
+          dpkg-deb -x candidate/aio-debian-gui_2.0.0_all.deb /tmp/candidate
+          KEY=/tmp/candidate/usr/share/keyrings/aio-debian-gui.gpg
+          test "$(gpg --show-keys --with-colons "$KEY" | awk -F: '$1=="fpr"{print $10;exit}')" = 04A52381A2035D5B9524CA6AE0E64B8EE0F9000C
+          cat >/tmp/verify.py <<'PY'
+          import hashlib, pathlib, sys
+          root=pathlib.Path(sys.argv[1])
+          release=(root/"Release.verified").read_text()
+          sha=release.split("\nSHA256:\n",1)[1]
+          records={}
+          for line in sha.splitlines():
+              if not line.startswith(" "): break
+              digest,size,name=line.split()
+              records[name]=(digest,int(size))
+          import gzip
+          for name in ("main/binary-all/Packages","main/binary-all/Packages.gz"):
+              path=root/pathlib.Path(name).name
+              data=path.read_bytes()
+              assert (hashlib.sha256(data).hexdigest(),len(data))==records[name],name
+          assert gzip.decompress((root/"Packages.gz").read_bytes())==(root/"Packages").read_bytes()
+          expected={"aio-debian-gui":("1:2.0.0","a1c108d0afdcd9505fcbeed9db0ee079ebc58ad890ecaf23376ef1ee609a8c13"),"ayusos-control-center":("2.0.0","4b86a9583b63abe9b95c76e31f943fb9520368538849664d4824ff85d0b47d6c")}
+          found=set()
+          out=[]
+          for paragraph in (root/"Packages").read_text().split("\n\n"):
+              row=dict(line.split(": ",1) for line in paragraph.splitlines() if ": " in line and not line.startswith((" ","\t")))
+              package=row.get("Package")
+              if package not in expected: continue
+              if row.get("Version")!=expected[package][0]: continue
+              assert row.get("SHA256")==expected[package][1],row
+              filename=row["Filename"]
+              assert filename.startswith("pool/main/") and ".." not in pathlib.PurePosixPath(filename).parts,filename
+              print(package,row["Version"],row["SHA256"],filename)
+              found.add(package)
+              out.append(f"{row['SHA256']} {filename}")
+          assert found==set(expected),found
+          (root/"download-list").write_text("\n".join(out)+"\n")
+          PY
+          verify() (
+            set -euo pipefail
+            url=$1
+            dir=$2
+            mkdir -p "$dir"
+            cd "$dir"
+            curl -fsSL --retry 3 "$url/dists/stable/InRelease" -o InRelease
+            gpgv --status-fd 1 --keyring "$KEY" --output Release.verified InRelease > gpg-status
+            grep -E "^\[GNUPG:\] VALIDSIG .*04A52381A2035D5B9524CA6AE0E64B8EE0F9000C" gpg-status
+            curl -fsSL --retry 3 "$url/dists/stable/main/binary-all/Packages" -o Packages
+            curl -fsSL --retry 3 "$url/dists/stable/main/binary-all/Packages.gz" -o Packages.gz
+            python3 /tmp/verify.py .
+            while read -r hash file; do
+              name=$(basename "$file")
+              curl -fsSL --retry 3 "$url/$file" -o "$name"
+              printf '%s  %s\n' "$hash" "$name" | sha256sum --strict -c
+            done < download-list
+          )
+          # Each attempt uses a new directory; retries handle GitHub Pages propagation only.
+          for origin in raw pages; do
+            if [[ "$origin" == raw ]]; then
+              url=https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/gh-pages
+            else
+              url=https://julioayusoalende-hue.github.io/AIO-Debian-GUI
+            fi
+            ok=0
+            for n in $(seq 1 12); do
+              # Independent shell prevents a failing verification from being interpreted as success.
+              export KEY
+              if bash -euo pipefail -c "$(declare -f verify); verify \"\$1\" \"\$2\"" _ "$url" "/tmp/verify-$origin-$n"; then ok=1; break; fi
+              sleep 15
+            done
+            test "$ok" = 1
+            echo "AIO_200_SIGNED_APT_VERIFIED:$origin"
+          done
