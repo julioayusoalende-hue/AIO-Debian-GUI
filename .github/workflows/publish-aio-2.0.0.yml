@@ -22,6 +22,10 @@ jobs:
       AIO_SHA: a1c108d0afdcd9505fcbeed9db0ee079ebc58ad890ecaf23376ef1ee609a8c13
       CENTER_SHA: 4b86a9583b63abe9b95c76e31f943fb9520368538849664d4824ff85d0b47d6c
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9f6814eabc5021cc0976e550f23b6834351da638
+          fetch-depth: 0
       - name: Descargar solo los paquetes exactos verificados
         uses: actions/download-artifact@v4
         with:
@@ -43,7 +47,23 @@ jobs:
           gh api "repos/$GH_REPO/commits/$TARGET" --jq .sha | grep -Fx "$TARGET"
           gh release view --json tagName --jq .tagName | grep -Fx v1.6.19
           if gh release view "$TAG" >/dev/null 2>&1; then echo 'Ya existe la release; no se sobrescribe'; exit 1; fi
-          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then echo 'Ya existe la etiqueta; no se sobrescribe'; exit 1; fi
+          # Julio autorizó conservar la referencia histórica del 14/11 y reutilizar v2.0.0 para el candidato exacto.
+          OLD=6163f473901360bcffa744a722be36e0f677b99a
+          HIST=v2.0.0-historica-20261114
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha | grep -Fx "$OLD"
+          git cat-file -t "$OLD" | grep -Fx commit
+          git cat-file -t "$TARGET" | grep -Fx commit
+          if gh api "repos/$GH_REPO/git/ref/tags/$HIST" >/tmp/historical.json 2>/dev/null; then
+            jq -er .object.sha /tmp/historical.json | grep -Fx "$OLD"
+          else
+            git push origin "$OLD:refs/tags/$HIST"
+          fi
+          gh api "repos/$GH_REPO/git/ref/tags/$HIST" --jq .object.sha | grep -Fx "$OLD"
+          echo AIO_HISTORICAL_TAG_PRESERVED
+          git push --force-with-lease="refs/tags/$TAG:$OLD" origin "$TARGET:refs/tags/$TAG"
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha | grep -Fx "$TARGET"
+          gh api "repos/$GH_REPO/git/ref/tags/$HIST" --jq .object.sha | grep -Fx "$OLD"
+          echo AIO_STABLE_TAG_TARGET_VERIFIED
           cat >/tmp/release-notes.md <<'EOF'
           ## AiO Debian GUI 2.0.0
 
@@ -57,9 +77,11 @@ jobs:
 
           [Compilación y pruebas](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/51853320307) · [Actualización de paquetes](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/51854173723) · [Prueba real de Recovery](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51853043673)
 
+          La referencia histórica del 14/11/2026 se conserva en `v2.0.0-historica-20261114`.
+
           Los paquetes DEB incluyen SHA256SUMS. Verifica los archivos antes de instalar. Para AyusOS, utiliza el repositorio APT firmado cuando se complete la sincronización.
           EOF
-          gh release create "$TAG" "$AIO" "$CENTER" SHA256SUMS --target "$TARGET" --title "AiO Debian GUI 2.0.0" --notes-file /tmp/release-notes.md --draft
+          gh release create "$TAG" "$AIO" "$CENTER" SHA256SUMS --target "$TARGET" --verify-tag --title "AiO Debian GUI 2.0.0" --notes-file /tmp/release-notes.md --draft
           gh release view "$TAG" --json isDraft,tagName,targetCommitish,assets | jq -e --arg target "$TARGET" '.isDraft and .tagName=="v2.0.0" and .targetCommitish==$target and (.assets|length)==3'
           mkdir ../draft-verify
           gh release download "$TAG" --dir ../draft-verify --pattern '*'
