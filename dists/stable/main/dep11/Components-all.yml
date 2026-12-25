@@ -156,14 +156,15 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 1.6.19
+- version: 2.0.0
   type: stable
-  unix-timestamp: 1796169600
+  unix-timestamp: 1798156800
   description:
     C: >-
-      <ul><li>La detección de Flathub comprueba tanto la instalación del sistema como la del usuario; si Flatpak y Flathub
-      ya están disponibles, no ofrece volver a instalarlos.</li><li>En Ubuntu se ocultan las tareas de instalación de AppIndicator,
-      Blur my Shell, Dash to Dock y Tiling Shell, también de las selecciones de mantenimiento.</li></ul>
+      <ul><li>El modo Recovery Live de AyusOS localiza instantáneas Btrfs de instalaciones reconocibles y muestra el disco
+      y su UUID antes de restaurar.</li><li>La restauración requiere seleccionar y confirmar el destino exacto; se excluyen
+      instantáneas con datos personales y se bloquean las operaciones de reparación de la sesión Live que no tienen un destino
+      instalado seguro.</li><li>En sistemas ya instalados se conserva el funcionamiento habitual de Timeshift.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none
