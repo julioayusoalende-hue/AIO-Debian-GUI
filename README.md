@@ -70,10 +70,15 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 | **Terminal** | Usar Bash, consultar la salida de mantenimiento, copiar y pegar, y aplicar o restaurar el diseño incluido de Fastfetch. |
 | **Preferencias** | Elegir español, inglés, francés o chino, apariencia clara u oscura y una interfaz simple. |
 
-### Lo nuevo en la 1.6.19
+### Lo nuevo en la 2.0.0
 
-- Ubuntu oculta las opciones de instalar AppIndicator, Blur my Shell, Dash to Dock y Tiling Shell.
-- Se detecta Flathub tanto en la instalación del sistema como en la del usuario para evitar ofrecer una configuración ya disponible.
+- Recovery Live de AyusOS localiza instantáneas Btrfs de instalaciones reconocibles y muestra el disco y su UUID antes de restaurar.
+- La recuperación requiere una selección y confirmación explícitas del destino. Se excluyen instantáneas que contienen datos personales y se bloquean acciones contra la sesión Live que no tienen un destino instalado seguro.
+- En el sistema instalado se mantiene el funcionamiento habitual de Timeshift. Recovery Live no es una herramienta universal de reparación de GRUB.
+
+**Validación:** 164 pruebas automatizadas, [actualización desde 1.6.19 sin retirar paquetes](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/51854173723) y [recuperación gráfica real con dos destinos Btrfs](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51853043673): selección, cancelación, restauración mediante Polkit y conservación del disco secundario y de los datos personales.
+
+La referencia anterior del 14/11/2026 se conserva en [v2.0.0-historica-20261114](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/tree/v2.0.0-historica-20261114).
 
 [Consultar el historial completo →](CHANGELOG.md)
 
@@ -81,7 +86,7 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ### Versión estable
 
-**Recomendada para el uso habitual.** La última estable publicada es **1.6.19**, disponible como paquete **DEB**, junto con `SHA256SUMS`.
+**Recomendada para el uso habitual.** La última estable publicada es **2.0.0**, disponible como paquete **DEB**, junto con `SHA256SUMS`.
 
 **[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/latest)**
 
@@ -105,10 +110,10 @@ Abre la [última release estable](https://github.com/julioayusoalende-hue/AIO-De
 
 ### 2. Instala el paquete
 
-Para la versión 1.6.19:
+Para la versión 2.0.0:
 
 ```bash
-sudo apt install ./aio-debian-gui_1.6.19_all.deb
+sudo apt install ./aio-debian-gui_2.0.0_all.deb
 ```
 
 APT instala las dependencias y el paquete configura el repositorio firmado del proyecto para futuras actualizaciones.
