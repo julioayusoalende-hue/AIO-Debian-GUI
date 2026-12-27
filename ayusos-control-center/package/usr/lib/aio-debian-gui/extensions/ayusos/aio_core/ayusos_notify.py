@@ -7,6 +7,7 @@ Control: revalida en el momento del clic y conserva su simulación,
 autorización, bloqueo y confirmación de instantánea.
 """
 from dataclasses import dataclass
+from functools import cmp_to_key
 import json
 import logging
 import os
@@ -69,13 +70,20 @@ def query_candidate():
     pkg = apt.Cache()["ayusos-release"]
     if pkg.installed is None:
         return None
-    candidate = pkg.candidate
-    if candidate is None:
-        raise RuntimeError("No hay candidato en los índices APT.")
-    origins = [origin for origin in candidate.origins if origin.archive != "now"]
-    if not origins or not all(origin.trusted and origin.origin == "AyusOS" for origin in origins):
-        raise RuntimeError("El candidato no procede del repositorio firmado de AyusOS.")
-    if apt_pkg.version_compare(candidate.version, pkg.installed.version) <= 0:
+    # The distribution deliberately pins its release to -1. Normal APT
+    # upgrades must not install it. Like check_updates(), enumerate versions.
+    trusted = []
+    for version in pkg.versions:
+        origins = [origin for origin in version.origins if origin.archive != "now"]
+        if not origins or not all(o.trusted and o.origin == "AyusOS" for o in origins):
+            continue
+        urls = list(version.uris)
+        if urls and all(url.startswith(ayusos_archive.NEW_URI) for url in urls):
+            trusted.append(version.version)
+    if not trusted:
+        raise RuntimeError("No hay versiones verificadas del canal oficial de AyusOS.")
+    latest = max(trusted, key=cmp_to_key(apt_pkg.version_compare))
+    if apt_pkg.version_compare(latest, pkg.installed.version) <= 0:
         return None
     status = subprocess.run(
         ["/usr/bin/dpkg-query", "-W", "-f=${db:Status-Want}", "ayusos-release"],
@@ -86,7 +94,7 @@ def query_candidate():
         raise RuntimeError("No se pudo consultar la retención del paquete.")
     if status.stdout.strip() == "hold":
         return None
-    return Candidate(pkg.installed.version, candidate.version)
+    return Candidate(pkg.installed.version, latest)
 
 
 def state_path():

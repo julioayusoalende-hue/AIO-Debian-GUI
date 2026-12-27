@@ -100,7 +100,7 @@ class UpdateNotifierTests(unittest.TestCase):
         source.touch()
         key.touch()
         origin=SimpleNamespace(archive="",trusted=True,origin="AyusOS")
-        pkg=SimpleNamespace(installed=SimpleNamespace(version="2.0"),candidate=SimpleNamespace(version="2.0.1",origins=[origin]))
+        pkg=SimpleNamespace(installed=SimpleNamespace(version="2.0"),candidate=None,versions=[SimpleNamespace(version="2.0.1",origins=[origin],uris=[notify.ayusos_archive.NEW_URI+"pkg.deb"])])
         apt=SimpleNamespace(Cache=lambda: {"ayusos-release":pkg})
         apt_pkg=SimpleNamespace(TagFile=lambda f: [{"Signed-By":str(key), "URIs":notify.ayusos_archive.NEW_URI,"Types":"deb","Suites":"./"}],version_compare=lambda a,b: (a>b)-(a<b))
         with patch.object(notify,"installed_session",return_value=True), \
@@ -116,7 +116,11 @@ class UpdateNotifierTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 notify.query_candidate()
             origin.trusted=True
-            pkg.candidate.version="2.0"
+            pkg.versions[0].uris=["https://example.invalid/pkg.deb"]
+            with self.assertRaises(RuntimeError):
+                notify.query_candidate()
+            pkg.versions[0].uris=[notify.ayusos_archive.NEW_URI+"pkg.deb"]
+            pkg.versions[0].version="2.0"
             self.assertIsNone(notify.query_candidate())
 
 
