@@ -82,11 +82,13 @@ La referencia anterior del 14/11/2026 se conserva en [v2.0.0-historica-20261114]
 
 [Consultar el historial completo →](CHANGELOG.md)
 
-### Centro de Control de AyusOS 2.0.1 (edición Debian)
+### Centro de Control de AyusOS 2.0.2 (edición Debian)
+
+**Branding AyusOS → Fondos de pantalla** incluye las cinco parejas originales de Rolling (Blasón, El templario, Gran Vía, Pulso de Terminal y Teide de Obsidiana), en 2560×1440. Selecciona una variante fija o «Usar pareja claro/oscuro» para que GNOME elija según el modo de apariencia. Conserva los fondos anteriores y el que ya hayas seleccionado, sin cambiar la versión de AyusOS Linux Debian ni la ISO.
 
 La extensión de AyusOS Debian comprueba automáticamente las nuevas versiones del sistema y muestra avisos de GNOME con **Instalar actualización** o **Más tarde**, aunque AiO esté cerrado. La instalación sigue requiriendo confirmación y mantiene las protecciones de recuperación. La comprobación no instala paquetes automáticamente.
 
-La extensión 2.0.1 está disponible en el canal APT firmado existente. El núcleo de AiO sigue en 2.0.0; no es necesario reinstalar ni cambiar la ISO. Actualiza normalmente desde AiO o APT y cierra sesión o reinicia una vez para activar los avisos. [Publicación de la extensión](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/tag/ayusos-control-center-v2.0.1) · [Pruebas reales de GNOME](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52051584203) · [Actualización firmada comprobada](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52069269091).
+La extensión 2.0.2 se actualiza mediante el canal APT firmado existente. Conserva la función de notificaciones introducida en 2.0.1. El núcleo de AiO sigue en 2.0.0; no es necesario reinstalar ni cambiar la ISO. Actualiza normalmente desde AiO o APT y cierra sesión o reinicia una vez para activar los avisos. [Publicación de notificaciones 2.0.1](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/tag/ayusos-control-center-v2.0.1) · [Pruebas reales de GNOME](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52051584203) · [Actualización firmada comprobada](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52069269091).
 
 ## Descargas
 
@@ -96,7 +98,7 @@ La extensión 2.0.1 está disponible en el canal APT firmado existente. El núcl
 
 **[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/latest)**
 
-Para AyusOS Debian, la extensión del Centro de Control tiene su [publicación estable independiente 2.0.1](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/tag/ayusos-control-center-v2.0.1) y se actualiza por APT.
+Para AyusOS Debian, la extensión del Centro de Control tiene su [publicación estable independiente 2.0.2](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/tag/ayusos-control-center-v2.0.2) y se actualiza por APT.
 
 La serie actual se distribuye exclusivamente como DEB. El soporte para gestionar aplicaciones Flatpak, Snap o AppImage no significa que AiO se distribuya en esos formatos.
 

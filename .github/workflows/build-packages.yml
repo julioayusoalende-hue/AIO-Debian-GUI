@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, dev/notifier-201]
+    branches: [main, dev/notifier-201, dev/wallpapers-extension-202]
   workflow_dispatch:
     inputs:
       publish:
@@ -23,13 +23,14 @@ jobs:
       - name: Install build and test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y dpkg-dev python3 python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 librsvg2-common shellcheck desktop-file-utils appstream gnupg grub-common pkexec xvfb xauth python3-pytest
+          sudo apt-get install -y dpkg-dev python3 python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 librsvg2-common shellcheck desktop-file-utils appstream gnupg grub-common pkexec xvfb xauth python3-pytest gsettings-desktop-schemas
           python3 -m venv --system-site-packages .venv-tools
           .venv-tools/bin/pip install ruff
       - name: Check and build the Debian packages
         run: |
           set -euo pipefail
           xvfb-run -a bash scripts/check.sh
+          GSETTINGS_BACKEND=memory xvfb-run -a python3 -m unittest discover -s ayusos-control-center/tests -p test_rolling_wallpapers.py -v
           .venv-tools/bin/ruff check --no-cache package/usr/bin/aio-debian-gui package/usr/lib/aio-debian-gui
           xvfb-run -a python3 -m pytest tests -q
           python3 scripts/test-host-package.py
@@ -39,6 +40,9 @@ jobs:
           if dpkg --compare-versions "${VERSION#*:}" ge "$EXT"; then
             bash ayusos-control-center/build-deb.sh --aio-release-version "$VERSION"
             EXT=${VERSION#*:}
+          elif [[ $EXT == 2.0.2 ]]; then
+            SOURCE_DATE_EPOCH=1798359322 bash ayusos-control-center/build-deb.sh
+            echo "e2508075c30e4b26850ee24e3314d55028fb945d5b24bbd3165dab8fdb04ef46  ayusos-control-center/dist/ayusos-control-center_2.0.2_all.deb" | sha256sum -c
           elif [[ $EXT == 2.0.1 ]]; then
             SOURCE_DATE_EPOCH=1798342610 bash ayusos-control-center/build-deb.sh
             echo "6250b6f4abd1ca710f16d5613a9b72a73a181114ed9bd1d13898b3fff9d78b24  ayusos-control-center/dist/ayusos-control-center_2.0.1_all.deb" | sha256sum -c
