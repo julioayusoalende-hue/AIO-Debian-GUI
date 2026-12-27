@@ -1,0 +1,60 @@
+name: Documentar la extensión estable 2.0.2 de AyusOS
+on:
+  push:
+    branches: [ci/release-extension-wallpapers-202]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AIO-Debian-GUI
+      TAG: ayusos-control-center-v2.0.2
+      SOURCE: 257ec48ada1a56454f6e8111f4bd5189a177f5f7
+      SHA: e2508075c30e4b26850ee24e3314d55028fb945d5b24bbd3165dab8fdb04ef46
+    steps:
+      - name: Crear publicación independiente sin cambiar Latest de AiO
+        run: |
+          set -Eeuo pipefail
+          gh api "repos/$GH_REPO/actions/runs/52088955375" | jq -e '.conclusion=="success" and .head_sha=="3b6eed90ec3a2e7d4b6a55d53331ee6e9953d45c"'
+          for i in $(seq 1 36); do
+            result=$(gh api "repos/$GH_REPO/actions/runs/52089189509")
+            jq -e '.head_sha=="ead9bed13aa9ede77e7287b4b1ecd5c5024f1784"' <<< "$result"
+            if jq -e '.status=="completed"' <<< "$result"; then
+              jq -e '.conclusion=="success"' <<< "$result"
+              break
+            fi
+            sleep 10
+          done
+          gh api "repos/$GH_REPO/actions/runs/52089189509" | jq -e '.conclusion=="success" and .head_sha=="ead9bed13aa9ede77e7287b4b1ecd5c5024f1784"'
+          gh api "repos/$GH_REPO/releases/latest" --jq .tag_name | grep -Fx v2.0.0
+          pkg=ayusos-control-center_2.0.2_all.deb
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/138f9b9e636fa9d9e12e42571c09328a9b8e0c80/pool/main/a/ayusos-control-center/$pkg" -o "$pkg"
+          printf '%s  %s\n' "$SHA" "$pkg" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          test "$(dpkg-deb -f "$pkg" Version)" = 2.0.2
+          cat > notes.md <<'EOF'
+          ## Centro de Control de AyusOS 2.0.2 (edición Debian)
+          
+          Añade en **Branding AyusOS → Fondos de pantalla** las cinco parejas originales de Rolling, 2560×1440 y sin recomprimir: Blasón de Ayuso, El templario de Ayuso, Madrid · Gran Vía, Pulso de Terminal y Teide de Obsidiana.
+          
+          - Cada pareja tiene vistas previas claro/oscuro.
+          - «Usar pareja claro/oscuro» selecciona ambas variantes para la apariencia de GNOME; también puedes fijar la variante que prefieras.
+          - Se mantienen los fondos anteriores, el fondo elegido y las preferencias de apariencia. Conserva los avisos de nuevas versiones de AyusOS incorporados en la extensión 2.0.1.
+          
+          Actualiza normalmente desde AiO o APT; no necesitas reinstalar. El núcleo de AiO Debian GUI sigue en **2.0.0** y la distribución AyusOS Linux Debian permanece en **2.0.1**. 
+          
+          [Pruebas reales de galería GNOME](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52084424067) · [Verificación pública del canal firmado](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52089189509).
+          
+          **DEB exacto:** SHA-256 `e2508075c30e4b26850ee24e3314d55028fb945d5b24bbd3165dab8fdb04ef46`. Se recomienda el canal APT firmado frente a instalar manualmente.
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "Release already exists; no overwrite"; exit 1; fi
+          gh release create "$TAG" "$pkg" SHA256SUMS --target "$SOURCE" --title "Centro de Control de AyusOS 2.0.2" --notes-file notes.md --latest=false
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha | grep -Fx "$SOURCE"
+          mkdir public; gh release download "$TAG" --dir public
+          (cd public; sha256sum -c SHA256SUMS)
+          cmp "$pkg" "public/$pkg"
+          gh api "repos/$GH_REPO/releases/latest" --jq .tag_name | grep -Fx v2.0.0
+          echo AIO_EXTENSION_202_RELEASE_DOCUMENTED
