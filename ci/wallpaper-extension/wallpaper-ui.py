@@ -49,6 +49,7 @@ for i in range(25):
     nodes=tree()
     tabs=[x for x in nodes if "Branding AyusOS" in x[1] and "tab" in x[2]]
     print("AIO_TABS",[(n,r) for _,n,r,_ in nodes if "Branding" in n],flush=True)
+    if i in (0,10,24): print("AT_SPI_ALL_NAMES",[(n,r) for _,n,r,_ in nodes if n][:400],flush=True)
     if tabs and select_tab(tabs[0][0],tabs[0][3][-1]):break
     time.sleep(2)
 else:

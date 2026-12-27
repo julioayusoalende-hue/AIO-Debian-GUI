@@ -15,6 +15,7 @@ exec >"$logfile" 2>&1
 root() { printf '%s\n' ayuslab2026 | sudo -S -- "$@"; }
 finish() {
  rc=$?;trap - EXIT
+ if test -f /tmp/aio-gallery.log; then cat /tmp/aio-gallery.log; fi
  echo "AYUS_TEST_EXIT=$rc"
  curl -fsS --retry 3 -X POST --data-binary @"$logfile" "$base/wallpaper/$rc" || true
  echo "AYUS_TEST_EXIT=$rc" >&3
@@ -26,6 +27,19 @@ test "$(dpkg-query -W -f='${Version}' ayusos-release)" = 2.0.1
 test "$(dpkg-query -W -f='${Version}' ayusos-branding)" = 2.0.1
 test "$(dpkg-query -W -f='${Version}' aio-debian-gui)" = 1:2.0.0
 test "$(dpkg-query -W -f='${Version}' ayusos-control-center)" = 2.0.0
+# Reproduce an existing configured installation, not first-login onboarding.
+# These markers are only fixture state in the throwaway KVM guest; the package
+# does not alter them, and ordinary users must complete their own onboarding.
+root install -d -m 0755 /var/lib/ayusos
+root sh -c 'printf "%s\n" "$1" > /var/lib/ayusos/onboarding-uid' sh "$(id -u)"
+root touch /var/lib/ayusos/onboarding-done
+root systemctl stop ayusos-onboarding.service ayusos-aio-inicial.service
+PYTHONPATH=/usr/lib/aio-debian-gui/extensions:/usr/lib/aio-debian-gui /usr/bin/python3 - <<'FIXTURE'
+from ayusos.aio_core.ayusos_config import mark_onboarding_done,is_onboarding_completed
+assert mark_onboarding_done("2.0.1")
+assert is_onboarding_completed()
+print("EXISTING_CONFIGURED_USER_FIXTURE")
+FIXTURE
 # Bring the exact ISO's extension to the already published predecessor, not the OS.
 curl -fsSL --retry 4 https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/download/ayusos-control-center-v2.0.1/ayusos-control-center_2.0.1_all.deb -o /tmp/ayusos-control-center_2.0.1_all.deb
 echo '6250b6f4abd1ca710f16d5613a9b72a73a181114ed9bd1d13898b3fff9d78b24  /tmp/ayusos-control-center_2.0.1_all.deb' | sha256sum -c
@@ -96,8 +110,12 @@ fi
 if gsettings list-keys org.gnome.desktop.interface | grep -Fxq toolkit-accessibility; then
     gsettings set org.gnome.desktop.interface toolkit-accessibility true
 fi
-GTK_A11Y=atspi /usr/bin/aio-debian-gui >/tmp/aio-gallery.log 2>&1 &
-sleep 12
+NO_AT_BRIDGE=0 GTK_MODULES=atk-bridge GTK_A11Y=atspi /usr/bin/aio-debian-gui >/tmp/aio-gallery.log 2>&1 &
+app_pid=$!
+sleep 15
+cat /tmp/aio-gallery.log
+kill -0 "$app_pid"
+ps -u "$(id -un)" -o pid,comm,args | grep -E "aio-debian-gui|at-spi" || true
 python3 /tmp/wallpaper-ui.py
 cat /tmp/aio-gallery.log
 echo REAL_GNOME_WALLPAPERS_UPGRADE_PASS
