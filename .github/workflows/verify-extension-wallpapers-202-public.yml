@@ -2,7 +2,6 @@ name: Comprobar actualización pública de la extensión 2.0.2
 on:
   push:
     branches: [ci/verify-extension-wallpapers-202-public]
-    paths: ['.github/workflows/verify-extension-wallpapers-202-public.yml']
 permissions:
   contents: read
   actions: read
