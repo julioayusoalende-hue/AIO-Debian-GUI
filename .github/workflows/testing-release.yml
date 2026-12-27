@@ -41,6 +41,11 @@ jobs:
           stable_control=$(gh api -H 'Accept: application/vnd.github.raw+json' \
             "repos/$GITHUB_REPOSITORY/contents/package/DEBIAN/control?ref=$tag" | sed -n 's/^Version: //p')
           version=$(bash scripts/testing-version.sh "$tag" "$stable_control" "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ATTEMPT")
+          extension=$(sed -n 's/^Version: //p' ayusos-control-center/package/DEBIAN/control)
+          if dpkg --compare-versions "$version" le "$extension"; then
+            [[ $extension =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            version="${extension%.*}.$((10#${extension##*.}+1))~testing.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          fi
           testing_tag="testing-v${version/\~/-}"
           git check-ref-format "refs/tags/$testing_tag"
           echo "version=$version" >> "$GITHUB_OUTPUT"

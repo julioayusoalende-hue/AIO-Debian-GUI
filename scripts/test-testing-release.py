@@ -70,6 +70,8 @@ with tempfile.TemporaryDirectory() as directory:
     run("dpkg-deb", "-x", str(deb), str(work / "extracted"), cwd=work)
     shutil.copytree(root / "ayusos-control-center/package", work / "ayusos-control-center/package")
     shutil.copy(root / "ayusos-control-center/build-deb.sh", work / "ayusos-control-center")
+    companion_control = work / "ayusos-control-center/package/DEBIAN/control"
+    companion_control.write_text(re.sub(r"^Version: .+$", "Version: 1.0.3", companion_control.read_text(), count=1, flags=re.M))
     for aio_version in ("1:1.0.4~testing.1.1", "1:1.0.4"):
         companion = work / "ayusos-control-center"
         run("bash", "build-deb.sh", "--aio-release-version", aio_version, cwd=companion)

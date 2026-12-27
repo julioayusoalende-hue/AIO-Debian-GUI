@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, dev/notifier-201]
   workflow_dispatch:
     inputs:
       publish:
@@ -35,12 +35,19 @@ jobs:
           python3 scripts/test-host-package.py
           bash scripts/build-deb.sh
           VERSION="$(sed -n 's/^Version: //p' package/DEBIAN/control)"
-          bash ayusos-control-center/build-deb.sh --aio-release-version "$VERSION"
-          cp "ayusos-control-center/dist/ayusos-control-center_${VERSION#*:}_all.deb" dist/
+          EXT=$(sed -n 's/^Version: //p' ayusos-control-center/package/DEBIAN/control)
+          if dpkg --compare-versions "${VERSION#*:}" gt "$EXT"; then
+            bash ayusos-control-center/build-deb.sh --aio-release-version "$VERSION"
+            EXT=${VERSION#*:}
+          else
+            bash ayusos-control-center/build-deb.sh
+          fi
+          cp "ayusos-control-center/dist/ayusos-control-center_${EXT}_all.deb" dist/
           cd dist
           sha256sum *.deb > SHA256SUMS
           sha256sum --check SHA256SUMS
       - uses: actions/upload-artifact@v7
+        if: github.ref != 'refs/heads/dev/notifier-201'
         with:
           name: aio-debian-gui-deb
           path: |
@@ -62,6 +69,11 @@ jobs:
         with:
           name: aio-debian-gui-deb
           path: dist
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: stable-site
+          persist-credentials: false
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,6 +87,7 @@ jobs:
           ayusos_files=(ayusos-control-center_*_all.deb)
           [[ "${#ayusos_files[@]}" -eq 1 && "${ayusos_files[0]}" == "ayusos-control-center_${version}_all.deb" ]]
           [[ "$(dpkg-deb -f "${ayusos_files[0]}" Version)" == "$version" ]]
+          bash ../scripts/guard-apt-version.sh ../stable-site "${files[0]}" "${ayusos_files[0]}"
           previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
           python3 ../scripts/release-notes.py ../CHANGELOG.md "$previous" "$version" > release-notes.md
           grep -q '[^[:space:]]' release-notes.md

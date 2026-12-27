@@ -383,7 +383,7 @@ try:
     source = WORK / "source"
     (source / "scripts").mkdir(parents=True)
     (source / "package/usr/share/keyrings").mkdir(parents=True)
-    for name in ("publish-apt-repo.sh", "site-index.html"):
+    for name in ("publish-apt-repo.sh", "guard-apt-version.sh", "site-index.html"):
         shutil.copyfile(ROOT / "scripts" / name, source / "scripts" / name)
     keyring = source / "package/usr/share/keyrings/aio-debian-gui.gpg"
     keyring.write_bytes(run("gpg", "--batch", "--export").stdout)

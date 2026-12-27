@@ -13,6 +13,10 @@ case "$#" in
             echo "Versión de AiO para publicación no válida." >&2
             exit 2
         fi
+        if dpkg --compare-versions "${2#*:}" lt "$VERSION"; then
+            echo "La versión conjunta no puede rebajar ayusos-control-center $VERSION." >&2
+            exit 2
+        fi
         AIO_VERSION=$2
         VERSION=${AIO_VERSION#*:}
         ;;
@@ -26,7 +30,7 @@ trap 'rm -rf "$STAGE"' EXIT
 cp -a package/. "$STAGE/"
 if [[ -n "$AIO_VERSION" ]]; then
     sed -i -e "s/^Version: .*/Version: $VERSION/" \
-        -e "s/^Depends: aio-debian-gui,/Depends: aio-debian-gui (>= $AIO_VERSION),/" \
+        -e "s/^Depends: aio-debian-gui\( ([^)]*)\)\{0,1\},/Depends: aio-debian-gui (>= $AIO_VERSION),/" \
         "$STAGE/DEBIAN/control"
 fi
 find "$STAGE" -name '__pycache__' -type d -prune -exec rm -rf -- {} +

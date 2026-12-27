@@ -71,6 +71,13 @@ if [ -n "$AYUSOS_DEB" ]; then
     }
 fi
 
+batch=("$DEB")
+if [[ -n $AYUSOS_DEB ]]; then batch+=("$AYUSOS_DEB"); fi
+bash "$ROOT/scripts/guard-apt-version.sh" "$SITE" "${batch[@]}"
+if [[ -n $HOST_DEB ]]; then
+    bash "$ROOT/scripts/guard-apt-version.sh" "$SITE/host-repo" "$HOST_DEB"
+fi
+
 GPG_ARGS=(--batch --yes --local-user "$FPR")
 if [ -n "${GPG_PASSPHRASE:-}" ]; then
     GPG_ARGS+=(--pinentry-mode loopback --passphrase "$GPG_PASSPHRASE")
@@ -136,7 +143,10 @@ publish_repo() {
             fi
         done
     fi
-    cp -f "$deb" "$pool/"
+    if [[ ! -e $pool/${deb##*/} ]]; then
+        cp -n "$deb" "$pool/"
+    fi
+    cmp "$deb" "$pool/${deb##*/}"
     shopt -s nullglob
     files=("$pool/${package}_"*_all.deb)
     if [ "${#files[@]}" -gt "$KEEP" ]; then

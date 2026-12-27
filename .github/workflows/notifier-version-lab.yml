@@ -1,0 +1,19 @@
+name: Integración de la extensión publicada
+on:
+  push:
+    branches: [dev/notifier-201]
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 779de62f17f8bc9089ca8a83ffee1534473c83c9
+          path: site
+          persist-credentials: false
+      - run: bash scripts/test-notifier-upgrade.sh site

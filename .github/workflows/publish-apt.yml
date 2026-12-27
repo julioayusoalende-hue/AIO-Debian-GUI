@@ -55,6 +55,7 @@ jobs:
           done
           echo "RELEASE_PACKAGES=$RUNNER_TEMP/release-packages" >> "$GITHUB_ENV"
           echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+          bash "$GITHUB_WORKSPACE/source/scripts/guard-apt-version.sh" "$GITHUB_WORKSPACE/site" "$RUNNER_TEMP"/release-packages/{aio-debian-gui,ayusos-control-center}_"${VERSION}"_all.deb
       - name: Import signing key
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
