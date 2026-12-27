@@ -1,0 +1,36 @@
+name: Validar actualización APT independiente de Branding sin publicar
+on:
+  push:
+    branches: [ci/extension-wallpapers-202-lab]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 779de62f17f8bc9089ca8a83ffee1534473c83c9
+          path: site
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52079999504
+          artifact-ids: 17964008816
+          merge-multiple: true
+          path: candidate
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends dpkg-dev gnupg
+          bash scripts/test-extension-only.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: extension-wallpapers-202-lab-evidence
+          path: evidence/
