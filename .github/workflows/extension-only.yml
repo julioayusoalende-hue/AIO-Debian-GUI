@@ -1,0 +1,33 @@
+name: Validar extensión AiO independiente sin publicar
+on:
+  push:
+    branches: [ci/extension-only]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d348b29000f6253c1dec8e5d30392a13334a7b78
+          path: site
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52051584203
+          artifact-ids: 17951933558
+          merge-multiple: true
+          path: candidate
+      - run: bash scripts/test-extension-only.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: extension-only-evidence
+          path: evidence/
