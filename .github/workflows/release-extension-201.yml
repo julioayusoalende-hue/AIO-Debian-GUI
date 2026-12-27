@@ -1,0 +1,52 @@
+name: Documentar la extensión estable 2.0.1 de AyusOS
+on:
+  push:
+    branches: [ci/release-extension-201]
+    paths: ['.github/workflows/release-extension-201.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AIO-Debian-GUI
+      TAG: ayusos-control-center-v2.0.1
+      SOURCE: ad6284cf737e7de0710d3b94ea192a17efe1abe8
+      SHA: 6250b6f4abd1ca710f16d5613a9b72a73a181114ed9bd1d13898b3fff9d78b24
+    steps:
+      - name: Crear publicación independiente sin cambiar Latest de AiO
+        run: |
+          set -Eeuo pipefail
+          gh api "repos/$GH_REPO/actions/runs/52069151728" | jq -e '.conclusion=="success" and .head_sha=="8e71c9c20278d062f84068328c3b613a4adcb010"'
+          gh api "repos/$GH_REPO/actions/runs/52069269091" | jq -e '.conclusion=="success" and .head_sha=="e8b59cdcd3f263d207d4e4129678fac21cd00c9c"'
+          gh api "repos/$GH_REPO/releases/latest" --jq .tag_name | grep -Fx v2.0.0
+          pkg=ayusos-control-center_2.0.1_all.deb
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/779de62f17f8bc9089ca8a83ffee1534473c83c9/pool/main/a/ayusos-control-center/$pkg" -o "$pkg"
+          printf '%s  %s\n' "$SHA" "$pkg" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          test "$(dpkg-deb -f "$pkg" Version)" = 2.0.1
+          cat > notes.md <<'EOF'
+          ## Centro de Control de AyusOS 2.0.1 (edición Debian)
+
+          Esta actualización estable añade las notificaciones nativas de nuevas versiones de AyusOS. El núcleo de AiO Debian GUI permanece en 2.0.0; esta publicación no lo sustituye.
+
+          - Comprobación automática persistente del canal de AyusOS cada tres horas y tras iniciar el equipo, además de detectar cambios en los índices APT.
+          - Notificaciones de GNOME con **Instalar actualización** y **Más tarde**, sin abrir primero la ventana de AiO. La instalación pasa por el actualizador protegido existente, con comprobación firmada, confirmación y protección de recuperación. Nunca se instala sin autorización.
+          - Se mantiene la preferencia APT que evita actualizar la versión de la distribución sin confirmación; se respetan los paquetes retenidos y se evita interferir con otros mantenimientos.
+
+          Actualiza normalmente desde AiO o APT, y cierra sesión o reinicia una vez para activar la comprobación en tu sesión. El paquete se ofrece mediante el mismo repositorio firmado existente. No es una nueva ISO ni una nueva versión del núcleo de AiO.
+
+          [Pruebas reales de GNOME](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52051584203) · [Verificación pública del canal firmado y actualización exclusiva de la extensión](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52069269091).
+
+          **DEB exacto:** SHA-256 `6250b6f4abd1ca710f16d5613a9b72a73a181114ed9bd1d13898b3fff9d78b24`. Se recomienda el canal APT firmado frente a instalar manualmente.
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "Release already exists; no overwrite"; exit 1; fi
+          gh release create "$TAG" "$pkg" SHA256SUMS --target "$SOURCE" --title "Centro de Control de AyusOS 2.0.1" --notes-file notes.md --latest=false
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha | grep -Fx "$SOURCE"
+          mkdir public; gh release download "$TAG" --dir public
+          (cd public; sha256sum -c SHA256SUMS)
+          cmp "$pkg" "public/$pkg"
+          gh api "repos/$GH_REPO/releases/latest" --jq .tag_name | grep -Fx v2.0.0
+          echo AIO_EXTENSION_201_RELEASE_DOCUMENTED
