@@ -1,0 +1,97 @@
+name: Comprobar actualización pública de la extensión 2.0.1
+on:
+  push:
+    branches: [ci/verify-extension-201-public]
+    paths: ['.github/workflows/verify-extension-201-public.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Descargar paquetes anteriores exactos y comprobar origen
+        run: |
+          set -Eeuo pipefail
+          mkdir baseline
+          old=https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/d348b29000f6253c1dec8e5d30392a13334a7b78/pool/main/a
+          curl -fsSL --retry 3 "$old/aio-debian-gui/aio-debian-gui_2.0.0_all.deb" -o baseline/aio-debian-gui_2.0.0_all.deb
+          curl -fsSL --retry 3 "$old/ayusos-control-center/ayusos-control-center_2.0.0_all.deb" -o baseline/ayusos-control-center_2.0.0_all.deb
+          cd baseline
+          printf '%s  %s\n' a1c108d0afdcd9505fcbeed9db0ee079ebc58ad890ecaf23376ef1ee609a8c13 aio-debian-gui_2.0.0_all.deb 4b86a9583b63abe9b95c76e31f943fb9520368538849664d4824ff85d0b47d6c ayusos-control-center_2.0.0_all.deb | sha256sum -c
+          dpkg-deb -x aio-debian-gui_2.0.0_all.deb /tmp/aio-old
+          cp /tmp/aio-old/usr/share/keyrings/aio-debian-gui.gpg official.gpg
+          test "$(gpg --show-keys --with-colons official.gpg | awk -F: '$1=="fpr"{print $10;exit}')" = 04A52381A2035D5B9524CA6AE0E64B8EE0F9000C
+      - name: Validar firmas, índices y paquetes de ambas ubicaciones públicas
+        run: |
+          set -Eeuo pipefail
+          cat >/tmp/verify.py <<'PY'
+          from pathlib import Path
+          import hashlib,gzip,lzma
+          r=Path("Release.verified").read_text().split("\nSHA256:\n",1)[1]
+          records={line.split()[2]:(line.split()[0],int(line.split()[1])) for line in r.splitlines() if line.startswith(" ") and len(line.split())==3}
+          for n in ("Packages","Packages.gz","Packages.xz"):
+              b=Path(n).read_bytes()
+              assert (hashlib.sha256(b).hexdigest(),len(b))==records["main/binary-all/"+n]
+          b=Path("Packages").read_bytes()
+          assert gzip.decompress(Path("Packages.gz").read_bytes())==b==lzma.decompress(Path("Packages.xz").read_bytes())
+          expected={("aio-debian-gui","1:2.0.0"):"a1c108d0afdcd9505fcbeed9db0ee079ebc58ad890ecaf23376ef1ee609a8c13",("ayusos-control-center","2.0.1"):"6250b6f4abd1ca710f16d5613a9b72a73a181114ed9bd1d13898b3fff9d78b24"}
+          found={}
+          for part in b.decode().split("\n\n"):
+              row=dict(line.split(": ",1) for line in part.splitlines() if ": " in line and not line.startswith((" ","\t")))
+              k=(row.get("Package"),row.get("Version"))
+              if k in expected:
+                  assert row["SHA256"]==expected[k] and row["Filename"].startswith("pool/main/") and ".." not in row["Filename"].split("/")
+                  found[k]=row["Filename"]
+          assert found.keys()==expected.keys()
+          Path("download-list").write_text("\n".join(f"{expected[k]} {v}" for k,v in found.items())+"\n")
+          PY
+          export KEY="$PWD/baseline/official.gpg"
+          verify() (
+            set -Eeuo pipefail
+            mkdir -p "$2"; cd "$2"
+            for n in InRelease Release Release.gpg; do curl -fsSL --retry 2 "$1/dists/stable/$n" -o "$n"; done
+            gpgv --keyring "$KEY" --status-fd 1 --output Release.verified InRelease >gpg-status
+            grep -E '^\[GNUPG:\] VALIDSIG .*04A52381A2035D5B9524CA6AE0E64B8EE0F9000C' gpg-status
+            gpgv --keyring "$KEY" Release.gpg Release
+            cmp Release.verified Release
+            for n in Packages Packages.gz Packages.xz; do curl -fsSL --retry 2 "$1/dists/stable/main/binary-all/$n" -o "$n"; done
+            python3 /tmp/verify.py
+            while read -r hash file; do
+              curl -fsSL --retry 2 "$1/$file" -o "$(basename "$file")"
+              printf '%s  %s\n' "$hash" "$(basename "$file")" | sha256sum -c
+            done <download-list
+          )
+          for origin in raw pages; do
+            if [[ "$origin" == raw ]]; then url=https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/gh-pages; else url=https://julioayusoalende-hue.github.io/AIO-Debian-GUI; fi
+            ok=0
+            for n in $(seq 1 24); do
+              if bash -euo pipefail -c "$(declare -f verify); verify \"\$1\" \"\$2\"" _ "$url" "/tmp/public-$origin-$n"; then ok=1; break; fi
+              sleep 15
+            done
+            test "$ok" = 1
+            echo "AIO_201_EXTENSION_PUBLIC_SIGNATURE_PASS:$origin"
+          done
+      - name: Actualizar únicamente la extensión mediante APT real
+        run: |
+          set -Eeuo pipefail
+          docker run --rm -v "$PWD/baseline:/baseline:ro" debian:13 bash -Eeuo pipefail -c '
+            export DEBIAN_FRONTEND=noninteractive LC_ALL=C
+            apt-get update -qq
+            apt-get -y --no-install-recommends install /baseline/aio-debian-gui_2.0.0_all.deb /baseline/ayusos-control-center_2.0.0_all.deb >/tmp/setup.log || { tail -60 /tmp/setup.log; exit 1; }
+            cp /baseline/official.gpg /usr/share/keyrings/aio-verify.gpg
+            echo "deb [signed-by=/usr/share/keyrings/aio-verify.gpg] https://julioayusoalende-hue.github.io/AIO-Debian-GUI stable main" >/tmp/aio.list
+            opts=(-o Dir::Etc::sourcelist=/tmp/aio.list -o Dir::Etc::sourceparts=- -o APT::Update::Error-Mode=any)
+            apt-get "${opts[@]}" update
+            apt-cache "${opts[@]}" policy aio-debian-gui ayusos-control-center
+            apt-get "${opts[@]}" -s upgrade | tee /tmp/plan
+            test "$(awk "/^Inst /{print \$2}" /tmp/plan)" = ayusos-control-center
+            grep -F "Inst ayusos-control-center [2.0.0] (2.0.1 " /tmp/plan
+            apt-get "${opts[@]}" -y --only-upgrade install ayusos-control-center
+            test "$(dpkg-query -W -f="\${Version}" aio-debian-gui)" = 1:2.0.0
+            test "$(dpkg-query -W -f="\${Version}" ayusos-control-center)" = 2.0.1
+            dpkg -V ayusos-control-center
+            dpkg -L ayusos-control-center | grep -E "ayusos-release-refresh.timer|notifier.*timer|notifier.*path|org.ayusos.UpdateNotifier"
+            echo AIO_201_PUBLIC_APT_UPGRADE_PASS
+          '
