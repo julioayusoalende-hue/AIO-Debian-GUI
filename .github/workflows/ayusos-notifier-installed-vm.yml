@@ -1,0 +1,49 @@
+name: Validar notificación real en AyusOS Debian GNOME
+on:
+  push:
+    branches: [ci/ayusos-notifier-installed-vm]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y qemu-system-x86 qemu-utils ovmf imagemagick tesseract-ocr tesseract-ocr-spa acl
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          python3 -m py_compile tests/notify-vm/install-host.py
+          bash -n tests/notify-vm/install-guest.sh tests/notify-vm/calamares-guest.sh
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 17949856809
+          run-id: 52044593596
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Descargar la ISO 2.0 exacta publicada
+        run: |
+          set -Eeuo pipefail
+          mkdir original; cd original
+          base=https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v2.0
+          iso=AyusOS-Linux-2.0-amd64.iso
+          for n in 01 02 03 04; do curl -fsSL --retry 5 --retry-all-errors "$base/$iso.part-$n" -o "$iso.part-$n"; done
+          cat "$iso".part-* > "$iso"
+          printf '%s  %s\n' 554888aca3a39c2d3418477066e7558a1dc401b79a6e64653dc2d28510d8982f "$iso" | sha256sum --strict -c
+          rm "$iso".part-*
+      - name: Instalar, actualizar la extensión, reiniciar y abrir la notificación real
+        run: python3 tests/notify-vm/install-host.py original/AyusOS-Linux-2.0-amd64.iso uefi results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ayusos-update-notification-gnome-evidence
+          path: results/
+          retention-days: 7
+          if-no-files-found: ignore
