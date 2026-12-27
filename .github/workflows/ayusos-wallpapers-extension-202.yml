@@ -17,8 +17,8 @@ jobs:
           fetch-depth: 0
       - uses: actions/checkout@v4
         with:
-          repository: julioayusoalende-hue/AyusOS-Rolling
-          ref: 2b20766f7ede483afa726133d45c7a6b81141bc1
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: 375fe54bf79a30065de1d0043df2b135e0e96a70
           path: rolling
           persist-credentials: false
       - name: Importar únicamente los diez JPEG originales y verificar objetos
@@ -33,7 +33,7 @@ jobs:
           assert len(manifest["files"]) == 10
           root = Path("ayusos-control-center/package/usr/share/backgrounds/ayusos")
           for item in manifest["files"]:
-              data = (Path("../rolling") / item["source"]).read_bytes()
+              data = (Path("../rolling/remaster/release/usr/share/backgrounds/ayusos") / ("rolling-" + item["name"])).read_bytes()
               assert len(data) == item["size"]
               assert hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest() == item["git_blob"]
               target = root / ("rolling-" + item["name"])
