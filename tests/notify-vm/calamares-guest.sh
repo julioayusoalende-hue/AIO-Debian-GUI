@@ -24,6 +24,7 @@ grep -qw boot=live /proc/cmdline
 live=$(mktemp -d)
 curl -fsS "$base/extension.deb" -o "$live/extension.deb"
 dpkg-deb -x "$live/extension.deb" "$live/pkg"
+ln -s /usr/lib/aio-debian-gui/aio_core "$live/pkg/usr/lib/aio-debian-gui/aio_core"
 XDG_STATE_HOME="$live/state" python3 -I "$live/pkg/usr/lib/aio-debian-gui/extensions/ayusos/aio-run" ayusos_notify
 test ! -e "$live/state/ayusos/update-notifier.json"
 echo LIVE_NOTIFIER_SKIPPED
