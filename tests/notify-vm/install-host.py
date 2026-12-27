@@ -36,7 +36,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         else:self.send_error(404);return
         self.send_response(200);self.end_headers();self.wfile.write(payload)
     def do_POST(self):
-        m=re.fullmatch(r"/(result|installed|recover|diagnostic|live-recovery|live-empty|liveverify|notifier-ready|notifier-candidate|notifier-done)/(\d{1,3})",self.path)
+        m=re.fullmatch(r"/(result|installed|recover|diagnostic|live-recovery|live-empty|liveverify|notifier-ready|notifier-candidate|notifier-remind|notifier-cancel|notifier-done)/(\d{1,3})",self.path)
         n=int(self.headers.get("Content-Length","0"))
         if not m or not 0<n<=5_000_000:self.send_error(400);return
         key=m[1]
@@ -129,9 +129,11 @@ class VM:
         if choice=="center":x,y=min(hits,key=lambda p:(p[0]<w*0.30,abs(p[1]-h/2)))
         else:x,y=max(hits,key=lambda p:(p[1],p[0]))
         self.point(x,y,w,h)
-    def point(self,x,y,w,h):
+    def hover(self,x,y,w,h):
         self.qmp("input-send-event",{"events":[{"type":"abs","data":{"axis":"x","value":round(x*32767/(w-1))}},{"type":"abs","data":{"axis":"y","value":round(y*32767/(h-1))}}]})
         time.sleep(.3)
+    def point(self,x,y,w,h):
+        self.hover(x,y,w,h)
         for down in (True,False):
             self.qmp("input-send-event",{"events":[{"type":"btn","data":{"button":"left","down":down}}]})
             time.sleep(.15)
@@ -313,27 +315,56 @@ try:
     vm=VM("notifier",False);login(vm)
     vm.submit_guest("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" notifier-candidate")
     vm.wait_result("notifier-candidate")
-    # Open the GNOME notification list via its real top-bar clock. The
-    # timer/path must have sent a notification, not a harness invocation.
-    v,p=vm.capture("notification-desktop")
-    w,h=map(int,subprocess.check_output(["identify","-format","%w %h",str(p)],text=True).split())
-    if not re.search(r"Actualizaci.n de AyusOS disponible|Instalar actualizaci.n",v,re.I):
-        vm.point(w//2,13,w,h)
-    v,p=vm.wait_text("notification-offer",r"Actualizaci.n de AyusOS disponible|AyusOS 2\.0\.1 est. disponible",tries=30)
-    assert re.search(r"2\.0\.1",v),v
-    # Click the visible action, or open the notification to expand its buttons.
-    if not re.search(r"Instalar actualizaci.n",v,re.I):
-        vm.click("expand-notification",r"Actualizaci.n|AyusOS",choice="center");time.sleep(2)
-        v,p=vm.wait_text("notification-expanded",r"Instalar actualizaci.n",tries=10)
-    vm.click("notification-install",r"Instalar",choice="center")
-    v,p=vm.wait_text("actual-upgrader-confirm",r"Instalar esta actualizaci.n|instant.nea de Timeshift|Autenticaci.n requerida|Authentication required|Autent.cate|Se requiere autenticaci.n|Contrase.a",tries=45)
-    if re.search(r"Autenticaci.n requerida|Authentication required|Autent.cate|Se requiere autenticaci.n|Contrase.a",v,re.I) and not re.search(r"Instalar esta actualizaci.n",v,re.I):
-        vm.type("ayuslab2026");vm.key("ret")
-        vm.wait_text("actual-upgrader-prompt",r"Instalar esta actualizaci.n|instant.nea de Timeshift",tries=60)
-    # This is the ordinary existing privileged updater, not a fake dialog.
-    vm.type("s");vm.key("ret")
-    vm.wait_text("actual-upgrade-finished",r"AyusOS 2\.0\.1 se ha instalado",tries=100)
-    vm.key("ret")
+    def probe(phase):
+        vm.submit_guest("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" "+phase)
+        vm.wait_result(phase)
+    def offer(label,later=False):
+        # GNOME expands banner actions on hover. Clicking its body activates
+        # the default action instead. Read coordinates only from the buttons.
+        v,p=vm.capture(label+"-desktop")
+        w,h=map(int,subprocess.check_output(["identify","-format","%w %h",str(p)],text=True).split())
+        for i in range(5):
+            vm.hover(w//2,90,w,h)
+            time.sleep(1)
+            v,p=vm.capture(label+"-buttons-"+str(i))
+            crop=results/(label+"-actions.png")
+            subprocess.run(["convert",str(p),"-crop",f"{min(w,600)}x230+{max(0,w//2-300)}+0","+repage","-resize","200%",str(crop)],check=True)
+            tsv=subprocess.check_output(["tesseract",str(crop),"stdout","-l","spa+eng","--psm","11","tsv"],text=True,stderr=subprocess.DEVNULL)
+            hits={}
+            for line in tsv.splitlines()[1:]:
+                row=line.split("\t")
+                if len(row)<12:continue
+                x,y,width,height=map(int,row[6:10])
+                if y<220:continue
+                for word in ("Instalar","tarde"):
+                    if re.fullmatch(word,row[11],re.I):
+                        hits[word]=(max(0,w//2-300)+(x+width//2)//2,(y+height//2)//2)
+            if len(hits)==2:
+                print("REAL_BUTTONS",hits,flush=True)
+                vm.point(*hits["tarde" if later else "Instalar"],w,h)
+                time.sleep(2)
+                return
+            if i==1:vm.point(w//2,13,w,h)
+            vm.hover(50,220,w,h)
+        raise RuntimeError("GNOME actions not visible")
+    def confirm(label,accept):
+        auth=r"Se necesita autenticaci.n|Authentication is needed|Autenticaci.n requerida|Authentication required"
+        prompt=r"Instalar esta actualizaci.n|instant.nea de Timeshift"
+        v,p=vm.wait_text(label+"-polkit",auth+"|"+prompt,tries=22)
+        if re.search(auth,v,re.I):
+            assert re.search("actualizar|AyusOS",v,re.I),v
+            vm.type("ayuslab2026");vm.key("ret")
+        vm.wait_text(label+"-prompt",prompt,tries=40)
+        vm.type("s" if accept else "n");vm.key("ret")
+        vm.wait_text(label+"-result",r"AyusOS 2\.0\.1 se ha instalado" if accept else r"Actualizaci.n cancelada",tries=90 if accept else 6)
+        vm.key("ret");time.sleep(2)
+    offer("later",True)
+    probe("notifier-remind")
+    offer("cancel")
+    confirm("cancel",False)
+    probe("notifier-cancel")
+    offer("install")
+    confirm("install",True)
     vm.submit_guest("curl -fs http://10.0.2.2:8765/installed.sh -o /tmp/lab.sh && bash /tmp/lab.sh "+mode+" notifier-done")
     vm.wait_result("notifier-done")
     print("AYUSOS_REAL_GNOME_NOTIFICATION_INSTALL_PASS",flush=True)

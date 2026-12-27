@@ -3,7 +3,7 @@ set -Eeuo pipefail
 export LC_ALL=C.UTF-8
 mode=$1
 phase=$2
-case "$phase" in notifier-ready|notifier-candidate|notifier-done) ;; *) exit 2 ;; esac
+case "$phase" in notifier-ready|notifier-candidate|notifier-remind|notifier-cancel|notifier-done) ;; *) exit 2 ;; esac
 test "$(id -un)" = ayuslab
 systemd-detect-virt --vm
 ! grep -qw boot=live /proc/cmdline
@@ -23,6 +23,20 @@ finish() {
 trap finish EXIT
 set -x
 case "$phase" in
+ notifier-remind|notifier-cancel)
+    test "$(dpkg-query -W -f='${Version}' ayusos-release)" = 2.0
+    # Simulate expiry without touching the system clock or dispatching an action.
+    python3 - <<'PY'
+from pathlib import Path
+import json,time
+p=Path.home()/".local/state/ayusos/update-notifier.json"
+d=json.loads(p.read_text())
+assert d["version"]=="2.0.1" and 5*3600 < d["until"]-time.time() <= 6*3600, d
+d["until"]=time.time()-5
+p.write_text(json.dumps(d))
+PY
+    systemctl --user start ayusos-update-notifier.service
+    echo SNOOZE_VERIFIED ;;
  notifier-ready)
     sha256sum /etc/apt/preferences.d/ayusos-release >"$HOME/pin.sha"
     test "$(dpkg-query -W -f='${Version}' ayusos-release)" = 2.0

@@ -20,6 +20,13 @@ trap finish EXIT
 set -x
 test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
 grep -qw boot=live /proc/cmdline
+# Extract the exact extension in a disposable directory, never install in Live.
+live=$(mktemp -d)
+curl -fsS "$base/extension.deb" -o "$live/extension.deb"
+dpkg-deb -x "$live/extension.deb" "$live/pkg"
+XDG_STATE_HOME="$live/state" python3 -I "$live/pkg/usr/lib/aio-debian-gui/extensions/ayusos/aio-run" ayusos_notify
+test ! -e "$live/state/ayusos/update-notifier.json"
+echo LIVE_NOTIFIER_SKIPPED
 if [[ "$mode" == uefi ]]; then test -d /sys/firmware/efi; else test ! -d /sys/firmware/efi; fi
 grep -Fx 'AYUSOS_VERSION="2.0"' /etc/os-release
 for pair in 'ayusos-release 2.0' 'ayusos-branding 2.0' 'aio-debian-gui 1:2.0.0' 'ayusos-control-center 2.0.0'; do
