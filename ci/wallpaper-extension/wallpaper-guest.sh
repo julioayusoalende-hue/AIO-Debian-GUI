@@ -116,6 +116,14 @@ sleep 15
 cat /tmp/aio-gallery.log
 kill -0 "$app_pid"
 ps -u "$(id -un)" -o pid,comm,args | grep -E "aio-debian-gui|at-spi" || true
+# Signal the host to click the actual visibly rendered tab using QMP OCR.
+printf 'AiO gallery app alive, ready for physical tab click.\n' | curl -fsS -X POST --data-binary @- "$base/gallery-ready/0"
+ready=0
+for _ in $(seq 1 150); do
+    if curl -fsS "$base/gallery-clicked" >/dev/null 2>&1; then ready=1; break; fi
+    sleep 2
+done
+test "$ready" = 1
 python3 /tmp/wallpaper-ui.py
 cat /tmp/aio-gallery.log
 echo REAL_GNOME_WALLPAPERS_UPGRADE_PASS

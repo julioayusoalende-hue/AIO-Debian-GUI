@@ -54,13 +54,7 @@ jobs:
           cp ci/wallpaper-extension/manifest.json fixture/tests/debian-vm/manifest.json
           cp ci/wallpaper-extension/wallpaper-guest.sh fixture/tests/debian-vm/wallpaper-guest.sh
           cp ci/wallpaper-extension/wallpaper-ui.py fixture/tests/debian-vm/wallpaper-ui.py
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path("fixture/tests/debian-vm/wallpaper-host.py")
-          s=p.read_text(); old='    vm.wait_result("wallpaper",tries=210)\n    vm.capture("appearance-wallpapers")'
-          assert s.count(old)==1
-          p.write_text(s.replace(old,'    try:\n        vm.wait_result("wallpaper",tries=210)\n    finally:\n        vm.capture("appearance-wallpapers")'))
-          PY
+          cp ci/wallpaper-extension/wallpaper-host.py fixture/tests/debian-vm/wallpaper-host.py
           iso=AyusOS-Linux-2.0.1-amd64.iso
           for n in 01 02 03 04; do
             curl -fsSL --retry 4 --max-time 1500 "https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v2.0.1/$iso.part-$n" -o "$iso.part-$n"

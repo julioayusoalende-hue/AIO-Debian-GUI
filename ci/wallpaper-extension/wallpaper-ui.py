@@ -13,16 +13,31 @@ pairs={
 def normalized(s):
     return unicodedata.normalize("NFC",s or "")
 def tree():
-    nodes=[]
-    def visit(a,parents=()):
-        if a is None or len(nodes)>10000:return
+    # Only traverse the actual app, breadth-first so a large maintenance page
+    # cannot prevent visiting siblings. Skip individually failing accessibles.
+    from collections import deque
+    root=Atspi.get_desktop(0)
+    apps=[]
+    for i in range(root.get_child_count()):
         try:
-            name=normalized(a.get_name())
-            role=a.get_role_name() or ""
-            nodes.append((a,name,role,parents))
-            for i in range(a.get_child_count()):visit(a.get_child_at_index(i),parents+(a,))
-        except Exception:pass
-    visit(Atspi.get_desktop(0))
+            a=root.get_child_at_index(i)
+            if a and "aio-debian-gui" in normalized(a.get_name()).lower():apps.append(a)
+        except Exception:continue
+    queue=deque((a,()) for a in apps)
+    nodes=[]
+    while queue and len(nodes)<20000:
+        a,parents=queue.popleft()
+        if a is None:continue
+        try:name=normalized(a.get_name());role=a.get_role_name() or ""
+        except Exception:continue
+        nodes.append((a,name,role,parents))
+        try: count=a.get_child_count()
+        except Exception:continue
+        for i in range(count):
+            try:
+                child=a.get_child_at_index(i)
+                if child:queue.append((child,parents+(a,)))
+            except Exception:continue
     return nodes
 def get_setting(key, schema="org.gnome.desktop.background"):
     return subprocess.check_output(["gsettings","get",schema,key],text=True).strip().strip("'")
@@ -45,19 +60,12 @@ def select_tab(a,parent):
     except Exception as exc:print("TAB_SELECTION_INTERFACE",exc,flush=True)
     return do_action(a)
 
-for i in range(25):
-    nodes=tree()
-    tabs=[x for x in nodes if "Branding AyusOS" in x[1] and "tab" in x[2]]
-    print("AIO_TABS",[(n,r) for _,n,r,_ in nodes if "Branding" in n],flush=True)
-    if i in (0,10,24): print("AT_SPI_ALL_NAMES",[(n,r) for _,n,r,_ in nodes if n][:400],flush=True)
-    if tabs and select_tab(tabs[0][0],tabs[0][3][-1]):break
-    time.sleep(2)
-else:
-    raise RuntimeError("No accessible Branding AyusOS tab")
+# Host already clicked Branding AyusOS in the actual GNOME window; no backend shortcut.
 for i in range(30):
     nodes=tree()
     buttons={name:[x for x in nodes if x[1]==name+": Usar pareja claro/oscuro" and "button" in x[2]] for name in pairs}
-    print("AIO_GALLERY_NAMES",[(n,r) for _,n,r,_ in nodes if "pareja" in n or "Fondos de pantalla" in n],flush=True)
+    print("AIO_GALLERY_NAMES",[(n,r) for _,n,r,_ in nodes if n and ("pareja" in n or "Fondos de pantalla" in n or "Blasón" in n)],flush=True)
+    if i in (0,10,29): print("AT_SPI_APP_NAMES",[(n,r) for _,n,r,_ in nodes if n][:400],flush=True)
     if all(buttons.values()):break
     time.sleep(2)
 else:raise RuntimeError("Actual Branding gallery does not expose five pair buttons")
