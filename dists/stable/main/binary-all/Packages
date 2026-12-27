@@ -27,16 +27,16 @@ Description: Interfaz gráfica de mantenimiento y configuración para Debian y U
  Este paquete configura el repositorio APT de AiO Debian GUI.
 
 Package: ayusos-control-center
-Version: 2.0.1
+Version: 2.0.2
 Architecture: all
 Maintainer: Julio Ayuso <epdc@msn.com>
 Depends: aio-debian-gui (>= 1:2.0.0), aio-debian-gui-software-manager, python3, python3-apt, python3-gi, gir1.2-gtk-3.0, bash, coreutils, systemd, systemd-timesyncd | time-daemon
 Recommends: calamares, timeshift
-Filename: pool/main/a/ayusos-control-center/ayusos-control-center_2.0.1_all.deb
-Size: 10783288
-MD5sum: 503bdb16286aa71b3558436667e35ad7
-SHA1: a6fcad4ba472778de300a5fdc22a67ee38258af5
-SHA256: 6250b6f4abd1ca710f16d5613a9b72a73a181114ed9bd1d13898b3fff9d78b24
+Filename: pool/main/a/ayusos-control-center/ayusos-control-center_2.0.2_all.deb
+Size: 19556724
+MD5sum: ad5d4b312529bcc87f603de6200815a4
+SHA1: d329d24681e43ae6d2ed1c4a5eefef310ae35a79
+SHA256: e2508075c30e4b26850ee24e3314d55028fb945d5b24bbd3165dab8fdb04ef46
 Section: admin
 Priority: optional
 Homepage: https://github.com/julioayusoalende-hue/AyusOS-Linux
