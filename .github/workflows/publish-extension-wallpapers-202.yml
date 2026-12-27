@@ -35,7 +35,7 @@ jobs:
           gh api "repos/$GH_REPO/actions/runs/52079999504" | jq -e '.conclusion=="success" and .head_sha=="58452181323c7ce0d30ea40855865f3675b61114"'
           gh api "repos/$GH_REPO/actions/runs/52080314185" | jq -e '.conclusion=="success" and .head_sha=="9954cdd3fbbae9f0e1c5145be0bc9c17ce70f41f"'
           gh api "repos/$GH_REPO/actions/runs/52080669707" | jq -e '.conclusion=="success" and .head_sha=="b620a1307de5f13fae38f006f8d0fbcaf77ab5a5"'
-          gh api "repos/$GH_REPO/actions/artifacts/17964008816" | jq -e '.expired==false and .digest=="sha256:144cecf16807a81b6177084bf6a804b0b8168ea36e9da381e773d35cfbed845e"'
+          gh api "repos/$GH_REPO/actions/artifacts/17964008816" | jq -e '.expired==false and .digest=="sha256:8e879b777d9d1748cf975d926c58234b71e35e84129452b1a3fafd19a1e8f298"'
           test "$(git -C site rev-parse HEAD)" = "$BASE"
       - uses: actions/download-artifact@v4
         with:
