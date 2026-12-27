@@ -1,0 +1,103 @@
+#!/bin/bash
+set -Eeuo pipefail
+mode=$1
+test "$mode" = uefi
+test "$(id -un)" = ayuslab
+test "$(systemd-detect-virt)" = kvm || test "$(systemd-detect-virt)" = qemu
+test -d /sys/firmware/efi
+! grep -qw boot=live /proc/cmdline
+test ! -d /run/live/medium
+[[ "$XDG_CURRENT_DESKTOP" == *GNOME* ]]
+base=http://10.0.2.2:8765
+logfile=$(mktemp)
+exec 3>&1
+exec >"$logfile" 2>&1
+root() { printf '%s\n' ayuslab2026 | sudo -S -- "$@"; }
+finish() {
+ rc=$?;trap - EXIT
+ echo "AYUS_TEST_EXIT=$rc"
+ curl -fsS --retry 3 -X POST --data-binary @"$logfile" "$base/wallpaper/$rc" || true
+ echo "AYUS_TEST_EXIT=$rc" >&3
+ exit "$rc"
+}
+trap finish EXIT
+set -x
+test "$(dpkg-query -W -f='${Version}' ayusos-release)" = 2.0.1
+test "$(dpkg-query -W -f='${Version}' ayusos-branding)" = 2.0.1
+test "$(dpkg-query -W -f='${Version}' aio-debian-gui)" = 1:2.0.0
+test "$(dpkg-query -W -f='${Version}' ayusos-control-center)" = 2.0.0
+# Bring the exact ISO's extension to the already published predecessor, not the OS.
+curl -fsSL --retry 4 https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/download/ayusos-control-center-v2.0.1/ayusos-control-center_2.0.1_all.deb -o /tmp/ayusos-control-center_2.0.1_all.deb
+echo '6250b6f4abd1ca710f16d5613a9b72a73a181114ed9bd1d13898b3fff9d78b24  /tmp/ayusos-control-center_2.0.1_all.deb' | sha256sum -c
+root env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get -y --no-remove install /tmp/ayusos-control-center_2.0.1_all.deb
+test "$(dpkg-query -W -f='${Version}' ayusos-control-center)" = 2.0.1
+# Test-only fixture: challenge preservation by explicitly selecting an old pair.
+gsettings set org.gnome.desktop.background picture-uri 'file:///usr/share/backgrounds/ayusos/ayusos-pliegues-claro.jpg'
+gsettings set org.gnome.desktop.background picture-uri-dark 'file:///usr/share/backgrounds/ayusos/ayusos-pliegues-oscuro.jpg'
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+dconf dump /org/gnome/desktop/background/ > /tmp/old-background.dconf
+dconf dump /org/gnome/desktop/interface/ > /tmp/old-interface.dconf
+find /usr/share/backgrounds/ayusos /usr/share/gnome-background-properties -type f -print0 | sort -z | xargs -0 sha256sum >/tmp/old-background.sha
+test -s /tmp/old-background.sha
+curl -fsS "$base/wallpaper-deb" -o /tmp/ayusos-control-center_2.0.2_all.deb
+curl -fsS "$base/manifest.json" -o /tmp/rolling-originals.json
+curl -fsS "$base/wallpaper-ui.py" -o /tmp/wallpaper-ui.py
+test "$(dpkg-deb -f /tmp/ayusos-control-center_2.0.2_all.deb Version)" = 2.0.2
+root apt-get -s --no-remove install /tmp/ayusos-control-center_2.0.2_all.deb | tee /tmp/plan
+grep -F 'Inst ayusos-control-center [2.0.1]' /tmp/plan
+test "$(grep -c '^Inst ' /tmp/plan)" = 1
+! grep -q '^Remv ' /tmp/plan
+root env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get -y --no-remove install /tmp/ayusos-control-center_2.0.2_all.deb
+test "$(dpkg-query -W -f='${Version}' ayusos-release)" = 2.0.1
+test "$(dpkg-query -W -f='${Version}' ayusos-branding)" = 2.0.1
+test "$(dpkg-query -W -f='${Version}' aio-debian-gui)" = 1:2.0.0
+test "$(dpkg-query -W -f='${Version}' ayusos-control-center)" = 2.0.2
+grep -Fx 'AYUSOS_VERSION="2.0.1"' /etc/os-release
+systemctl cat ayusos-release-refresh.timer
+systemctl --user cat ayusos-update-notifier.timer
+sha256sum -c /tmp/old-background.sha
+dconf dump /org/gnome/desktop/background/ | cmp /tmp/old-background.dconf -
+dconf dump /org/gnome/desktop/interface/ >/tmp/new-interface.dconf
+diff -u /tmp/old-interface.dconf /tmp/new-interface.dconf || true
+# GNOME may populate additional session keys after login; compare only
+# pre-existing explicit settings and separately require the chosen color scheme.
+python3 - <<'PY2'
+from pathlib import Path
+import configparser
+def read(name):
+    p=configparser.ConfigParser(interpolation=None);p.optionxform=str;p.read(name)
+    return {(section,k):v for section in p.sections() for k,v in p[section].items()}
+old=read("/tmp/old-interface.dconf");new=read("/tmp/new-interface.dconf")
+assert all(new.get(k)==v for k,v in old.items()),(old,new)
+print("PREEXISTING_INTERFACE_KEYS_PRESERVED")
+PY2
+test "$(gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'"
+cmp /etc/libreoffice/registry/main.xcd /usr/lib/libreoffice/share/.registry/main.xcd
+root dpkg --audit
+python3 - <<'PY'
+import json,hashlib
+from pathlib import Path
+import xml.etree.ElementTree as ET
+records={x["name"]:x for x in json.load(open("/tmp/rolling-originals.json"))["files"]}
+seen=[]
+for w in ET.parse('/usr/share/gnome-background-properties/ayusos-rolling.xml').getroot().findall("wallpaper"):
+    for attr in ('filename','filename-dark'):
+        p=Path(w.findtext(attr));data=p.read_bytes()
+        spec=records[p.name.removeprefix('rolling-')]
+        assert hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest()==spec["git_blob"]
+        seen.append(p.name)
+assert len(set(seen))==10
+print("ACTUAL_EXTENSION_202_ORIGINAL_PAIRS_AND_PRESERVED_PREFERENCES_PASS")
+PY
+# Enable accessibility only in the throwaway test user. Existing runtime if available.
+if ! python3 -c 'import gi; gi.require_version("Atspi","2.0"); from gi.repository import Atspi'; then
+    root apt-get -y --no-remove install gir1.2-atspi-2.0 python3-gi
+fi
+if gsettings list-keys org.gnome.desktop.interface | grep -Fxq toolkit-accessibility; then
+    gsettings set org.gnome.desktop.interface toolkit-accessibility true
+fi
+GTK_A11Y=atspi /usr/bin/aio-debian-gui >/tmp/aio-gallery.log 2>&1 &
+sleep 12
+python3 /tmp/wallpaper-ui.py
+cat /tmp/aio-gallery.log
+echo REAL_GNOME_WALLPAPERS_UPGRADE_PASS
