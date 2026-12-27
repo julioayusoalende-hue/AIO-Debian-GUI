@@ -1,0 +1,13 @@
+[Unit]
+Description=Comprobar periódicamente actualizaciones de AyusOS
+PartOf=graphical-session.target
+
+[Timer]
+OnActiveSec=2min
+OnCalendar=hourly
+Persistent=true
+AccuracySec=1min
+Unit=ayusos-update-notifier.service
+
+[Install]
+WantedBy=graphical-session.target

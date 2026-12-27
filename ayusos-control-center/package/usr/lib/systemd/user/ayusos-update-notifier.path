@@ -1,0 +1,12 @@
+[Unit]
+Description=Detectar cambios en los índices APT de AyusOS
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=/var/lib/apt/lists
+PathChanged=/run/ayusos-release-refreshed
+PathChanged=/var/lib/dpkg/status
+Unit=ayusos-update-notifier.service
+
+[Install]
+WantedBy=graphical-session.target

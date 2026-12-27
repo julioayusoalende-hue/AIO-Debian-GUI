@@ -1,0 +1,12 @@
+[Unit]
+Description=Comprobar periódicamente el canal firmado de AyusOS
+
+[Timer]
+OnBootSec=5min
+OnCalendar=*-*-* 00/3:00:00
+Persistent=true
+RandomizedDelaySec=1min
+Unit=ayusos-release-refresh.service
+
+[Install]
+WantedBy=timers.target

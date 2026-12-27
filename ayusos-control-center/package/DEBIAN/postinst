@@ -12,7 +12,13 @@ if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
     systemctl enable ayusos-onboarding.service \
         ayusos-aio-inicial.service \
         ayusos-aio-autorizacion.service \
-        ayusos-snapshot-inicial.service >/dev/null 2>&1 || true
+        ayusos-snapshot-inicial.service ayusos-release-refresh.timer >/dev/null 2>&1 || true
+fi
+
+if [ "$1" = configure ]; then
+    # El temporizador y la ruta pertenecen al usuario, nunca al sistema.
+    # Se activan en la próxima sesión gráfica sin iniciar servicios como root.
+    systemctl --global enable ayusos-update-notifier.timer ayusos-update-notifier.path >/dev/null 2>&1 || true
 fi
 
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then

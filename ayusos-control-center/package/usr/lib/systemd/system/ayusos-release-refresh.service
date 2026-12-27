@@ -1,0 +1,12 @@
+[Unit]
+Description=Comprobar el canal APT firmado de AyusOS, sin instalar
+ConditionPathExists=/etc/ayusos-release
+ConditionKernelCommandLine=!boot=live
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/aio-debian-gui/extensions/ayusos/aio-run ayusos_refresh
+TimeoutStartSec=200
+Nice=10

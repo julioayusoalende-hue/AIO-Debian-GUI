@@ -1,0 +1,11 @@
+[Unit]
+Description=Comprobar novedades de AyusOS en los índices APT locales
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionPathExists=/etc/ayusos-release
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sleep 2
+ExecStart=/usr/bin/python3 -I /usr/lib/aio-debian-gui/extensions/ayusos/aio-run ayusos_notify
+TimeoutStartSec=45
