@@ -4,6 +4,7 @@ PartOf=graphical-session.target
 
 [Path]
 PathChanged=/var/lib/apt/lists
+PathChanged=/var/lib/dpkg/status
 Unit=ayusos-update-notifier.service
 
 [Install]

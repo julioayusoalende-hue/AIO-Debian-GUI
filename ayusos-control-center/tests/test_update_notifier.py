@@ -8,7 +8,8 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "package/usr/lib/aio-debian-gui/extensions"))
-from ayusos.aio_core import ayusos_notify as notify
+sys.path.insert(0, str(ROOT.parent / "package/usr/lib/aio-debian-gui"))
+from ayusos.aio_core import ayusos_notify as notify, ayusos_refresh as refresh
 from gi.repository import GLib
 
 
@@ -83,6 +84,16 @@ class UpdateNotifierTests(unittest.TestCase):
             self.app.later(None, GLib.Variant("s", "2.0.1"))
         self.assertEqual(notify.load_state(self.state), {"version": "2.0.1", "until": 1000 + notify.SNOOZE_SECONDS})
 
+    def test_root_refresh_only_reads_ayusos_indexes(self):
+        cmd = refresh.command()
+        self.assertEqual(cmd[-1], "update")
+        self.assertIn("Dir::Etc::sourcelist=/etc/apt/sources.list.d/ayusos.sources", cmd)
+        self.assertIn("Dir::Etc::sourceparts=-", cmd)
+        self.assertIn("APT::Get::List-Cleanup=false", cmd)
+        self.assertIn("APT::Get::AllowUnauthenticated=false", cmd)
+        self.assertNotIn("install", cmd)
+        self.assertNotIn("upgrade", cmd)
+
     def test_query_respects_trust_and_pin(self):
         source=Path(self.temp.name)/"ayusos.sources"
         key=Path(self.temp.name)/"ayusos.gpg"
@@ -91,7 +102,7 @@ class UpdateNotifierTests(unittest.TestCase):
         origin=SimpleNamespace(archive="",trusted=True,origin="AyusOS")
         pkg=SimpleNamespace(installed=SimpleNamespace(version="2.0"),candidate=SimpleNamespace(version="2.0.1",origins=[origin]))
         apt=SimpleNamespace(Cache=lambda: {"ayusos-release":pkg})
-        apt_pkg=SimpleNamespace(TagFile=lambda f: [{"Signed-By":str(key)}],version_compare=lambda a,b: (a>b)-(a<b))
+        apt_pkg=SimpleNamespace(TagFile=lambda f: [{"Signed-By":str(key), "URIs":notify.ayusos_archive.NEW_URI,"Types":"deb","Suites":"./"}],version_compare=lambda a,b: (a>b)-(a<b))
         with patch.object(notify,"installed_session",return_value=True), \
              patch.object(notify.ayusos_update,"AYUSOS_REPO_SOURCES",source), \
              patch.object(notify.ayusos_update,"AYUSOS_KEYRING",key), \

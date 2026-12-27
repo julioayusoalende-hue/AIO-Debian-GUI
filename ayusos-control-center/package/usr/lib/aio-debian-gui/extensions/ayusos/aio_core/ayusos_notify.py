@@ -21,7 +21,7 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib
 
-from . import ayusos_update
+from . import ayusos_update, ayusos_archive
 
 APP_ID = "org.ayusos.UpdateNotifier"
 NOTICE_ID = "ayusos-system-update"
@@ -59,6 +59,10 @@ def query_candidate():
         entries = [dict(entry) for entry in apt_pkg.TagFile(stream)]
     if (len(entries) != 1
             or entries[0].get("Signed-By") != str(ayusos_update.AYUSOS_KEYRING)
+            or entries[0].get("URIs") != ayusos_archive.NEW_URI
+            or entries[0].get("Types") != "deb"
+            or entries[0].get("Suites") != "./"
+            or entries[0].get("Enabled", "yes").lower() != "yes"
             or any(name.lower() in ("trusted", "allow-insecure", "allow-downgrade-to-insecure")
                    for name in entries[0])):
         raise RuntimeError("Configuración del canal APT de AyusOS no válida.")
