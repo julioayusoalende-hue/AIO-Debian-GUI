@@ -36,9 +36,12 @@ jobs:
           bash scripts/build-deb.sh
           VERSION="$(sed -n 's/^Version: //p' package/DEBIAN/control)"
           EXT=$(sed -n 's/^Version: //p' ayusos-control-center/package/DEBIAN/control)
-          if dpkg --compare-versions "${VERSION#*:}" gt "$EXT"; then
+          if dpkg --compare-versions "${VERSION#*:}" ge "$EXT"; then
             bash ayusos-control-center/build-deb.sh --aio-release-version "$VERSION"
             EXT=${VERSION#*:}
+          elif [[ $EXT == 2.0.1 ]]; then
+            SOURCE_DATE_EPOCH=1798342610 bash ayusos-control-center/build-deb.sh
+            echo "6250b6f4abd1ca710f16d5613a9b72a73a181114ed9bd1d13898b3fff9d78b24  ayusos-control-center/dist/ayusos-control-center_2.0.1_all.deb" | sha256sum -c
           else
             bash ayusos-control-center/build-deb.sh
           fi

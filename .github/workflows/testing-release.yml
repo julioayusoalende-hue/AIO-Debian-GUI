@@ -68,6 +68,11 @@ jobs:
             tar -xOf - ./usr/share/aio-debian-gui/release-notes.txt |
             tail -n +2 > testing-notes.md
           test -s testing-notes.md
+      - name: Checkout APT repository
+        uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: apt-site
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,16 +80,14 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           set -euo pipefail
+          for pool in apt-site apt-site/apt-testing; do
+            bash scripts/guard-apt-version.sh "$pool" "dist/aio-debian-gui_${VERSION}_all.deb" "dist/ayusos-control-center_${VERSION}_all.deb"
+          done
           gh release create "$TAG" "dist/aio-debian-gui_${VERSION/\~/-}_all.deb" \
             "dist/ayusos-control-center_${VERSION/\~/-}_all.deb" dist/SHA256SUMS \
             --target "$GITHUB_SHA" --prerelease --title "AiO Debian GUI $VERSION (testing)" \
             --notes-file dist/testing-notes.md
 
-      - name: Checkout APT repository
-        uses: actions/checkout@v7
-        with:
-          ref: gh-pages
-          path: apt-site
       - name: Sign and deploy the Testing APT repository
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}

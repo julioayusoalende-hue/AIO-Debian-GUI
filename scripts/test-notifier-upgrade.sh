@@ -41,3 +41,28 @@ for v in 2.0.1 2.0.2~testing.123.1 2.0.2; do
 done
 test -z "$(git -C "$site" status --porcelain)"
 echo VERSION_GUARD_PASS
+# Exercise the real publisher with a throwaway key and a private copy of
+# the pinned repository. The deployment branch and credentials are absent.
+export GNUPGHOME="$tmp/keys"
+mkdir -m700 "$GNUPGHOME"
+mkdir -p "$tmp/src/scripts" "$tmp/src/package/usr/share/keyrings"
+cp scripts/{guard-apt-version.sh,publish-apt-repo.sh,site-index.html} "$tmp/src/scripts/"
+cp -a "$site/pool" "$site/dists" "$tmp/src/"
+gpg --batch --pinentry-mode loopback --passphrase '' --quick-gen-key 'Lab <aio@example.invalid>' ed25519 sign 1d
+key="$tmp/src/package/usr/share/keyrings/aio-debian-gui.gpg"
+gpg --batch --export >"$key"
+publisher="$tmp/src/scripts/publish-apt-repo.sh"
+before=$(sha256sum "$tmp/src/dists/stable/InRelease")
+reject bash "$publisher" "$tmp/aio-debian-gui_2.0.1_all.deb" "$tmp/src" "" ayusos-control-center/dist/ayusos-control-center_2.0.1_all.deb
+test "$before" = "$(sha256sum "$tmp/src/dists/stable/InRelease")"
+test ! -e "$tmp/src/pool/main/a/aio-debian-gui/aio-debian-gui_2.0.1_all.deb"
+KEEP_VERSIONS=50 bash "$publisher" "$next" "$tmp/src" "" "$companion"
+d="$tmp/src/dists/stable"
+gpgv --keyring "$key" "$d/InRelease"
+gpgv --keyring "$key" "$d/Release.gpg" "$d/Release"
+test -s "$d/main/dep11/Components-all.yml.gz"
+grep -Fx 'Version: 1:2.0.2' "$d/main/binary-all/Packages"
+grep -Fx 'Version: 2.0.2' "$d/main/binary-all/Packages"
+cmp "$core" "$tmp/src/${core#"$site"/}"
+cmp "$ext" "$tmp/src/${ext#"$site"/}"
+echo NEXT_PUBLISHER_LAB_PASS
