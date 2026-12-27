@@ -326,8 +326,8 @@ try:
         vm.click("expand-notification",r"Actualizaci.n|AyusOS",choice="center");time.sleep(2)
         v,p=vm.wait_text("notification-expanded",r"Instalar actualizaci.n",tries=10)
     vm.click("notification-install",r"Instalar",choice="center")
-    v,p=vm.wait_text("actual-upgrader-confirm",r"Instalar esta actualizaci.n|instant.nea de Timeshift|Autenticaci.n requerida|Authentication required",tries=45)
-    if re.search(r"Autenticaci.n requerida|Authentication required|Contrase.a",v,re.I):
+    v,p=vm.wait_text("actual-upgrader-confirm",r"Instalar esta actualizaci.n|instant.nea de Timeshift|Autenticaci.n requerida|Authentication required|Autent.cate|Se requiere autenticaci.n|Contrase.a",tries=45)
+    if re.search(r"Autenticaci.n requerida|Authentication required|Autent.cate|Se requiere autenticaci.n|Contrase.a",v,re.I) and not re.search(r"Instalar esta actualizaci.n",v,re.I):
         vm.type("ayuslab2026");vm.key("ret")
         vm.wait_text("actual-upgrader-prompt",r"Instalar esta actualizaci.n|instant.nea de Timeshift",tries=60)
     # This is the ordinary existing privileged updater, not a fake dialog.

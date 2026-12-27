@@ -91,7 +91,11 @@ def main():
             print("Hay otra operación de mantenimiento; se volverá a comprobar.")
             return 0
         # The normal apt list lock also protects against concurrent apt-daily.
-        return subprocess.run(command(), check=False, env=ENV, timeout=180).returncode
+        result = subprocess.run(command(), check=False, env=ENV, timeout=180)
+        if result.returncode == 0:
+            # APT may have triggered the directory watch before committing its lists.
+            Path("/run/ayusos-release-refreshed").write_text("ok\n", encoding="ascii")
+        return result.returncode
 
 
 if __name__ == "__main__":

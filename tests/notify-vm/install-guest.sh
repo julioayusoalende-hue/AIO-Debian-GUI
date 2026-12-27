@@ -54,8 +54,13 @@ PY
         if test -f "$HOME/.local/state/ayusos/update-notifier.json"; then break; fi
         sleep 1
     done
+    ls -l /usr/lib/ayusos/
     journalctl --user -b -u ayusos-update-notifier.service --no-pager | tail -35
     state="$HOME/.local/state/ayusos/update-notifier.json"
+    test -f /run/ayusos-release-refreshed
+    test -x /usr/lib/ayusos/actualizar-terminal
+    ls -l /usr/lib/ayusos/
+    if [[ ! -f "$state" ]]; then systemctl --user start ayusos-update-notifier.service; journalctl --user -b -u ayusos-update-notifier.service --no-pager | tail -15; exit 1; fi
     sha256sum "$state" >/tmp/notice.sha
     systemctl --user start ayusos-update-notifier.service
     sha256sum -c /tmp/notice.sha

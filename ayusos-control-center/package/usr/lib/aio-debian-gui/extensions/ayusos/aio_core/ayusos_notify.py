@@ -67,7 +67,8 @@ def query_candidate():
             or any(name.lower() in ("trusted", "allow-insecure", "allow-downgrade-to-insecure")
                    for name in entries[0])):
         raise RuntimeError("Configuración del canal APT de AyusOS no válida.")
-    pkg = apt.Cache()["ayusos-release"]
+    cache = apt.Cache()
+    pkg = cache["ayusos-release"]
     if pkg.installed is None:
         return None
     # The distribution deliberately pins its release to -1. Normal APT
