@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from aio_core.constants import comando_host
+from gi.repository import Gio, GLib
 
 from ..branding import es_ayusos
 from .ayusos_config import AYUSOS_ACCENT, VALID_THEMES, get_effective_config
@@ -39,6 +40,51 @@ def get_available_wallpapers() -> list[dict[str, str]]:
             name = f.stem.replace("ayusos-", "").replace("-", " ").title()
             walls.append({"id": f.stem, "name": name, "path": str(f)})
     return walls
+
+
+ROLLING_PAIRS = {
+    "blason-ayuso": "Blasón de Ayuso",
+    "templario": "El templario de Ayuso",
+    "madrid-gran-via": "Madrid · Gran Vía",
+    "pulso-de-terminal": "Pulso de Terminal",
+    "teide-de-obsidiana": "Teide de Obsidiana",
+}
+
+
+def get_rolling_wallpaper_pairs() -> list[dict[str, str]]:
+    pairs = []
+    for slug, name in ROLLING_PAIRS.items():
+        light = WALLPAPERS_DIR / f"rolling-{slug}-claro.jpg"
+        dark = WALLPAPERS_DIR / f"rolling-{slug}-oscuro.jpg"
+        if light.is_file() and dark.is_file():
+            pairs.append({"id": slug, "name": name, "light": str(light), "dark": str(dark)})
+    return pairs
+
+
+def set_wallpaper_pair(light: str, dark: str) -> bool:
+    """Configura ambas variantes de una pareja instalada en la sesión GNOME."""
+    if not any((p["light"], p["dark"]) == (light, dark) for p in get_rolling_wallpaper_pairs()):
+        return False
+    try:
+        source = Gio.SettingsSchemaSource.get_default()
+        schema = source.lookup("org.gnome.desktop.background", True) if source else None
+        if schema is None or not all(schema.has_key(key) for key in ("picture-uri", "picture-uri-dark")):
+            return False
+        settings = Gio.Settings.new_full(schema, None, None)
+        keys = ("picture-uri", "picture-uri-dark")
+        values = (Path(light).as_uri(), Path(dark).as_uri())
+        if not all(settings.is_writable(key) for key in keys):
+            return False
+        settings.delay()
+        for key, value in zip(keys, values, strict=True):
+            if not settings.set_string(key, value):
+                settings.revert()
+                return False
+        settings.apply()
+        Gio.Settings.sync()
+        return all(settings.get_string(key) == value for key, value in zip(keys, values, strict=True))
+    except (OSError, ValueError, GLib.Error):
+        return False
 
 
 def get_current_wallpaper() -> str | None:
@@ -212,13 +258,16 @@ def get_branding_status() -> dict:
         accent = "ayusos"
     if accent not in ACENTOS:
         accent = config.appearance.accent
+    pairs = get_rolling_wallpaper_pairs()
+    paired_paths = {path for pair in pairs for path in (pair["light"], pair["dark"])}
     return {
         "theme": theme,
         "accent": accent,
         "accent_name": ACENTOS.get(accent, {}).get("name", accent),
         "wallpaper_mode": config.appearance.wallpaper_mode,
         "current_wallpaper": get_current_wallpaper(),
-        "available_wallpapers": get_available_wallpapers(),
+        "available_wallpapers": [wall for wall in get_available_wallpapers() if wall["path"] not in paired_paths],
+        "wallpaper_pairs": pairs,
         "plymouth_theme": get_plymouth_theme(),
         "available_accents": [{"id": k, "name": v["name"], "color": v["gtk"]} for k, v in ACENTOS.items()],
     }
@@ -242,6 +291,10 @@ def cli_set_accent(accent_id: str) -> str:
 def cli_set_wallpaper(path: str, mode: str = "both") -> str:
     ok = set_wallpaper(path, mode)
     return json.dumps({"success": ok})
+
+
+def cli_set_wallpaper_pair(light: str, dark: str) -> str:
+    return json.dumps({"success": set_wallpaper_pair(light, dark)})
 
 
 def cli_apply_all(theme=None, accent=None) -> str:

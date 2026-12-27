@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>AyusOS · Blasón de Ayuso</name>
+    <filename>/usr/share/backgrounds/ayusos/rolling-blason-ayuso-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/ayusos/rolling-blason-ayuso-oscuro.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>AyusOS · El templario de Ayuso</name>
+    <filename>/usr/share/backgrounds/ayusos/rolling-templario-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/ayusos/rolling-templario-oscuro.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>AyusOS · Madrid · Gran Vía</name>
+    <filename>/usr/share/backgrounds/ayusos/rolling-madrid-gran-via-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/ayusos/rolling-madrid-gran-via-oscuro.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>AyusOS · Pulso de Terminal</name>
+    <filename>/usr/share/backgrounds/ayusos/rolling-pulso-de-terminal-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/ayusos/rolling-pulso-de-terminal-oscuro.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>AyusOS · Teide de Obsidiana</name>
+    <filename>/usr/share/backgrounds/ayusos/rolling-teide-de-obsidiana-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/ayusos/rolling-teide-de-obsidiana-oscuro.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+</wallpapers>

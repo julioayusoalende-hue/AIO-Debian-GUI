@@ -794,19 +794,24 @@ class AyusOSPagesMixin:
             grid.remove(child)
         for wp in data.get("available_wallpapers", []):
             grid.add(self._crear_tarjeta_wallpaper(wp))
+        for pair in data.get("wallpaper_pairs", []):
+            grid.add(self._crear_tarjeta_pareja_wallpaper(pair))
         grid.show_all()
 
         self.branding_status.set_text(traducir("Estado actualizado."))
         return GLib.SOURCE_REMOVE
 
-    def _branding_set_wallpaper(self, _boton, path):
+    def _branding_set_wallpaper(self, _boton, path, dark_path=None):
         self.branding_status.set_text(traducir("Aplicando fondo…"))
         def aplicar():
             try:
                 import json
 
                 from .aio_core import ayusos_branding
-                result = json.loads(ayusos_branding.cli_set_wallpaper(path, "both"))
+                result = json.loads(
+                    ayusos_branding.cli_set_wallpaper_pair(path, dark_path) if dark_path is not None
+                    else ayusos_branding.cli_set_wallpaper(path, "both")
+                )
             except (OSError, ValueError, RuntimeError, ImportError) as exc:
                 GLib.idle_add(self._branding_wallpaper_done, False, str(exc))
             else:
@@ -887,4 +892,34 @@ class AyusOSPagesMixin:
         btn.connect("clicked", self._branding_set_wallpaper, wp["path"])
         contenido.pack_start(btn, False, False, 0)
 
+        return tarjeta
+
+
+    def _crear_tarjeta_pareja_wallpaper(self, pair):
+        tarjeta, contenido = tarjeta_mantenimiento(8)
+        tarjeta.set_size_request(330, -1)
+        titulo = etiqueta(pair["name"])
+        titulo.get_style_context().add_class("aio-heading")
+        contenido.pack_start(titulo, False, False, 0)
+        fila = Gtk.Box(spacing=8, homogeneous=True)
+        for variante, label in (("light", "Claro"), ("dark", "Oscuro")):
+            columna = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            try:
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(pair[variante], 140, 80, True)
+                imagen = Gtk.Image.new_from_pixbuf(pixbuf)
+            except GLib.Error:
+                imagen = Gtk.Image.new_from_icon_name("image-x-generic", Gtk.IconSize.DIALOG)
+            imagen.get_accessible().set_name(f'{pair["name"]}: {traducir(label)}')
+            columna.pack_start(imagen, False, False, 0)
+            columna.pack_start(etiqueta(traducir(label)), False, False, 0)
+            btn = Gtk.Button(label=traducir("Usar este fondo"))
+            btn.get_accessible().set_name(f'{pair["name"]}: {traducir(label)} · {traducir("Usar este fondo")}')
+            btn.connect("clicked", self._branding_set_wallpaper, pair[variante])
+            columna.pack_start(btn, False, False, 0)
+            fila.pack_start(columna, True, True, 0)
+        contenido.pack_start(fila, False, False, 0)
+        btn = Gtk.Button(label=traducir("Usar pareja claro/oscuro"))
+        btn.get_accessible().set_name(f'{pair["name"]}: {traducir("Usar pareja claro/oscuro")}')
+        btn.connect("clicked", self._branding_set_wallpaper, pair["light"], pair["dark"])
+        contenido.pack_start(btn, False, False, 0)
         return tarjeta

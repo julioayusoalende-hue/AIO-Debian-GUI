@@ -98,3 +98,7 @@ python3 -m unittest discover -s tests -v
 5. Después se ejecuta el mantenimiento programado.
 
 El onboarding y el mantenimiento inicial se omiten en modo Live para no interrumpir Calamares.
+
+## Nuevos fondos de Rolling
+
+En Branding AyusOS → Fondos de pantalla, las cinco parejas de Rolling se muestran con sus variantes originales claro/oscuro. «Usar pareja claro/oscuro» permite que GNOME elija la variante según el modo de apariencia. También puedes elegir cualquiera de las dos por separado. La actualización de la extensión no cambia el fondo seleccionado ni la versión de AyusOS Linux.
