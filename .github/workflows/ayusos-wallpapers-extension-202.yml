@@ -1,0 +1,78 @@
+name: Preparar y comprobar galería Rolling de la extensión
+on:
+  push:
+    branches: [ci/ayusos-wallpapers-extension-202]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dot/ayusos-wallpapers-extension-202
+          path: product
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: julioayusoalende-hue/AyusOS-Rolling
+          ref: 2b20766f7ede483afa726133d45c7a6b81141bc1
+          path: rolling
+          persist-credentials: false
+      - name: Importar únicamente los diez JPEG originales y verificar objetos
+        working-directory: product
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "01e2dcdc609edeb9eadf74cbd854ad1f2d7528b0"
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          manifest = json.loads(Path("ayusos-control-center/wallpapers-rolling.json").read_text())
+          assert len(manifest["files"]) == 10
+          root = Path("ayusos-control-center/package/usr/share/backgrounds/ayusos")
+          for item in manifest["files"]:
+              data = (Path("../rolling") / item["source"]).read_bytes()
+              assert len(data) == item["size"]
+              assert hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest() == item["git_blob"]
+              target = root / ("rolling-" + item["name"])
+              assert not target.exists()
+              target.write_bytes(data)
+          PY
+          git add ayusos-control-center/package/usr/share/backgrounds/ayusos/rolling-*.jpg
+          test "$(git diff --cached --name-only | wc -l)" = 10
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Añadir los diez fondos Rolling originales sin recomprimir"
+          git push origin HEAD:refs/heads/dot/ayusos-wallpapers-extension-202
+          git rev-parse HEAD | tee candidate-commit.txt
+          echo ORIGINAL_ROLLING_IMAGES_IMPORTED
+      - name: Preparar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev python3 python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 librsvg2-common shellcheck desktop-file-utils appstream gnupg grub-common pkexec xvfb xauth python3-pytest gsettings-desktop-schemas
+      - name: Pruebas y DEB independiente
+        working-directory: product
+        run: |
+          set -euo pipefail
+          xvfb-run -a bash scripts/check.sh
+          xvfb-run -a python3 -m pytest tests -q
+          GSETTINGS_BACKEND=memory xvfb-run -a python3 -m unittest discover -s ayusos-control-center/tests -p test_rolling_wallpapers.py -v
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          printf '%s\n' "$SOURCE_DATE_EPOCH" > candidate-epoch.txt
+          bash ayusos-control-center/build-deb.sh
+          cp ayusos-control-center/dist/ayusos-control-center_2.0.2_all.deb .
+          dpkg-deb -f ayusos-control-center_2.0.2_all.deb Package Version Depends
+          sha256sum ayusos-control-center_2.0.2_all.deb > SHA256SUMS
+          cat SHA256SUMS
+          echo AIO_WALLPAPERS_202_CANDIDATE_PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ayusos-control-center-202-wallpapers-candidate
+          path: |
+            product/ayusos-control-center_2.0.2_all.deb
+            product/SHA256SUMS
+            product/candidate-commit.txt
+            product/candidate-epoch.txt
+          if-no-files-found: error
