@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.ayusos.UpdateNotifier
+Exec=/usr/bin/python3 -I /usr/lib/aio-debian-gui/extensions/ayusos/aio-run ayusos_notify --gapplication-service

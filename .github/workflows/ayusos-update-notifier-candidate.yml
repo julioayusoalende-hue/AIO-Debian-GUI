@@ -1,0 +1,28 @@
+name: Validar notificadora de actualizaciones de AyusOS (sin publicar)
+on:
+  push:
+    branches: [candidate/ayusos-update-notifier]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-gi python3-apt gir1.2-gtk-3.0 desktop-file-utils dbus-x11 dpkg-dev
+      - name: Validar módulo, acciones y paquete
+        run: |
+          set -Eeuo pipefail
+          python3 -m unittest discover -s ayusos-control-center/tests -p test_update_notifier.py -v
+          desktop-file-validate ayusos-control-center/package/usr/share/applications/org.ayusos.UpdateNotifier.desktop
+          sh -n ayusos-control-center/package/DEBIAN/postinst ayusos-control-center/package/DEBIAN/prerm
+          bash ayusos-control-center/build-deb.sh
+          dpkg-deb -c ayusos-control-center/dist/ayusos-control-center_2.0.1_all.deb | grep -E 'ayusos_notify.py|org.ayusos.UpdateNotifier|ayusos-update-notifier.timer|ayusos-update-notifier.path'
+          echo AIO_AYUSOS_NOTIFICATION_CANDIDATE_UNIT_PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ayusos-control-center-2.0.1-notifier-candidato
+          path: ayusos-control-center/dist/*.deb
+          if-no-files-found: error

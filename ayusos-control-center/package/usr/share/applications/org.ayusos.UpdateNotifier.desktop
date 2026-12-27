@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Actualizaciones de AyusOS
+Comment=Notificaciones de nuevas versiones del sistema
+Exec=/usr/bin/python3 -I /usr/lib/aio-debian-gui/extensions/ayusos/aio-run ayusos_notify
+Icon=ayusos-control-center
+NoDisplay=true
+DBusActivatable=true
+X-GNOME-UsesNotifications=true
+OnlyShowIn=GNOME;
+Terminal=false
