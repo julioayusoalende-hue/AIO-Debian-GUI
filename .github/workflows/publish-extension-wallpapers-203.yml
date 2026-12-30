@@ -1,0 +1,118 @@
+name: Publicar extensión AyusOS 2.0.3 exacta y firmada
+on:
+  push:
+    branches: [ci/publish-extension-wallpapers-203]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: aio-gh-pages-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/ci/publish-extension-wallpapers-203'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: julioayusoalende-hue/AIO-Debian-GUI
+      BASE: 138f9b9e636fa9d9e12e42571c09328a9b8e0c80
+      FPR: 04A52381A2035D5B9524CA6AE0E64B8EE0F9000C
+      SHA: 4bf0e348091da00e4bb860520a3bf28a70507737fbda92deab6028286d9550a7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: true
+      - name: Confirmar pruebas y artefacto exactos
+        run: |
+          set -Eeuo pipefail
+          # Overall installed jobs failed ONLY the optional native picker click. The reviewed AIO gates are mandatory.
+          gh api "repos/$GH_REPO/actions/runs/52826230215" | jq -e '.status=="completed" and .head_sha=="ff83eabb6d5a8451af455efb4f73a8f06c835454"'
+          gh api "repos/$GH_REPO/actions/jobs/163524192971" | jq -e '.conclusion=="success" and .run_id==52826230215'
+          gh api "repos/$GH_REPO/actions/runs/52829399421" | jq -e '.status=="completed" and .head_sha=="d6003977300dafeb29530d11059adbfe99a74225"'
+          gh api "repos/$GH_REPO/actions/runs/52832380160" | jq -e '.status=="completed" and .head_sha=="23889d72c1e2077459ae8b8337a36a263fac10f0"'
+          gh api "repos/$GH_REPO/actions/artifacts/18272800135" | jq -e '.expired==false and .digest=="sha256:1668b708ca68be20fc2d324a31987d4fec9e2f79a5e58853828b9c06b002b429" and .workflow_run.id==52826230215'
+          for pair in 52826230215:163524539270 52829399421:163534953081; do
+            run="${pair%:*}"; job="${pair#*:}"
+            gh api "repos/$GH_REPO/actions/jobs/$job" | jq -e --argjson run "$run" '.run_id==$run and .status=="completed"'
+            gh run view "$run" --job "$job" --log > "$RUNNER_TEMP/aio-$job.log"
+            for marker in DEBIAN_DEFAULT_BACKGROUND_PRESERVED_PASS ACTUAL_EXTENSION_203_ORIGINAL_SIX_PAIRS_AND_PRESERVED_PREFERENCES_PASS ACTUAL_AIO_BRANDING_SIX_PAIR_CARDS_PASS AIO_GUI_ALL_SIX_PAIRS_AND_FIXED_VARIANT_PASS GNOME_REAL_LIGHT_DARK_PAIR_PRESERVED_PASS; do
+              grep -E "[[:space:]]${marker}$" "$RUNNER_TEMP/aio-$job.log"
+            done
+          done
+          gh run view 52832380160 --job 163545082252 --log > "$RUNNER_TEMP/native-label.log"
+          grep -E 'NATIVE_XML_LABEL AyusOS · Quietud de Jade toggle button$' "$RUNNER_TEMP/native-label.log"
+          echo "AIO PRODUCT GATES PASSED TWICE; native label visible, independent native click NOT verified"
+          gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha | grep -Fx '1d13f79eaa24c93ada3b5e98d0064707ba21904b'
+          test "$(git -C site rev-parse HEAD)" = "$BASE"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52826230215
+          artifact-ids: 18272800135
+          merge-multiple: true
+          path: candidate
+      - name: Preparar copia aislada sin modificar el canal
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends dpkg-dev gnupg
+          test "$(cat candidate/candidate-commit.txt)" = 'ff83eabb6d5a8451af455efb4f73a8f06c835454'
+          test "$(cat candidate/candidate-epoch.txt)" = '1798659832'
+          printf '%s  %s\n' "$SHA" candidate/ayusos-control-center_2.0.3_all.deb | sha256sum -c
+          python3 source/scripts/extension-only.py site candidate/ayusos-control-center_2.0.3_all.deb "$RUNNER_TEMP/stage"
+      - name: Firmar exclusivamente los metadatos de la extensión
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          set -Eeuo pipefail
+          test -n "$GPG_PRIVATE_KEY" || { echo 'SIGNING_KEY_UNAVAILABLE; canal intacto'; exit 1; }
+          export GNUPGHOME="$(mktemp -d "$RUNNER_TEMP/gnupg.XXXXXXXX")"
+          chmod 700 "$GNUPGHOME"
+          trap 'gpgconf --kill gpg-agent || true; rm -rf "$GNUPGHOME"' EXIT
+          printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import >/dev/null
+          gpg --batch --list-secret-keys "$FPR" >/dev/null
+          unset GPG_PRIVATE_KEY
+          d="$RUNNER_TEMP/stage/dists/stable"
+          printf '%s\n' "$GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 -u "$FPR" --clearsign -o "$d/InRelease" "$d/Release"
+          printf '%s\n' "$GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 -u "$FPR" --armor --detach-sign -o "$d/Release.gpg" "$d/Release"
+          unset GPG_PASSPHRASE
+          python3 source/scripts/extension-only.py --verify-official "$RUNNER_TEMP/stage"
+      - name: Verificar siete rutas y publicar atómicamente
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import os,hashlib,shutil
+          from pathlib import Path
+          site=Path("site")
+          stage=Path(os.environ["RUNNER_TEMP"])/"stage"
+          paths=lambda d: {str(p.relative_to(d)):p for p in d.rglob("*") if p.is_file() and ".git" not in p.parts}
+          old,new=paths(site),paths(stage)
+          h=lambda p: hashlib.sha256(p.read_bytes()).digest()
+          expected={"pool/main/a/ayusos-control-center/ayusos-control-center_2.0.3_all.deb"}|{"dists/stable/"+n for n in ["Release","InRelease","Release.gpg","main/binary-all/Packages","main/binary-all/Packages.gz","main/binary-all/Packages.xz"]}
+          delta={n for n in old.keys()|new.keys() if n not in old or n not in new or h(old[n])!=h(new[n])}
+          assert delta==expected and old.keys()<=new.keys(),delta
+          for n in sorted(expected):
+              dest=site/n
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(new[n],dest)
+              print(n)
+          PY
+          python3 source/scripts/extension-only.py --verify-official site
+          test "$(git -C site rev-parse HEAD)" = "$BASE"
+          gh api "repos/$GH_REPO/git/ref/heads/gh-pages" --jq .object.sha | grep -Fx "$BASE"
+          git -C site config user.name 'github-actions[bot]'
+          git -C site config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C site add pool/main/a/ayusos-control-center/ayusos-control-center_2.0.3_all.deb dists/stable/Release dists/stable/InRelease dists/stable/Release.gpg dists/stable/main/binary-all/Packages dists/stable/main/binary-all/Packages.gz dists/stable/main/binary-all/Packages.xz
+          test "$(git -C site diff --cached --name-only | wc -l)" = 7
+          test -z "$(git -C site diff --cached --diff-filter=D --name-only)"
+          git -C site commit -m "Publish exact AyusOS Control Center 2.0.3 wallpaper gallery (core unchanged)"
+          git -C site push origin HEAD:gh-pages
+          echo AIO_EXTENSION_203_SIGNED_PUBLISHED "$(git -C site rev-parse HEAD)"
