@@ -116,6 +116,18 @@ import os
 native=subprocess.Popen(["gnome-control-center","appearance"],env={**os.environ,"GTK_A11Y":"atspi","NO_AT_BRIDGE":"0"})
 try:
     matched=[]
+    # GNOME may reuse an already-open Settings instance on a different
+    # panel and ignore the CLI argument. Navigate the actual accessible
+    # sidebar rather than assuming the appearance panel is open.
+    for _ in range(15):
+        native_nodes=tree(("gnome-control-center","configuración","settings","control center"))
+        matched=[x for x in native_nodes if "quietud de jade" in x[1].casefold()]
+        if matched:break
+        appearance=[x for x in native_nodes if x[1].casefold() in ("apariencia","appearance") and "button" in x[2]]
+        if appearance and do_action(appearance[0][0]):
+            print("ACTUAL_GNOME_APPEARANCE_PANEL_OPENED",flush=True)
+            break
+        time.sleep(2)
     for _ in range(30):
         native_nodes=tree(("gnome-control-center","configuración","settings","control center"))
         matched=[x for x in native_nodes if "quietud de jade" in x[1].casefold()]
@@ -125,7 +137,8 @@ try:
         print("NATIVE_SETTINGS_NAMES",[(n,r) for _,n,r,_ in native_nodes if n][:400],flush=True)
         raise RuntimeError("GNOME native wallpaper picker did not expose Quietud de Jade")
     for node,name,role,parents in matched:
-        if do_action(node) or any(do_action(parent) for parent in reversed(parents)):break
+        print("NATIVE_QUIETUD_ITEM",name,role,flush=True)
+        if do_action(node) or (parents and select_tab(node,parents[-1])):break
     else:raise RuntimeError("GNOME native wallpaper picker did not offer selection")
     expect(stem+"-claro.png",stem+"-oscuro.png")
     print("GNOME_NATIVE_XML_QUIETUD_PAIR_SELECTION_PASS",flush=True)

@@ -1,42 +1,12 @@
-name: Quietud de Jade Debian extension 2.0.3 (test only)
+name: Quietud de Jade native selector exact artifact (test only)
 on:
   push:
-    branches: [dot/quietud-debian-extension-203-lab]
+    branches: [dot/quietud-debian-native-selector-lab]
 permissions:
   contents: read
   actions: read
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Test and build only the extension
-        run: |
-          set -Eeuo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 librsvg2-common dpkg-dev gnupg grub-common pkexec xvfb xauth gsettings-desktop-schemas
-          GSETTINGS_BACKEND=memory PYTHONDONTWRITEBYTECODE=1 xvfb-run -a /usr/bin/python3 -m unittest discover -s ayusos-control-center/tests -v
-          bash ayusos-control-center/build-deb.sh
-          mkdir candidate
-          cp ayusos-control-center/dist/ayusos-control-center_2.0.3_all.deb candidate/
-          bash ayusos-control-center/build-deb.sh
-          cmp candidate/ayusos-control-center_2.0.3_all.deb ayusos-control-center/dist/ayusos-control-center_2.0.3_all.deb
-          echo "$GITHUB_SHA" >candidate/candidate-commit.txt
-          (cd candidate; sha256sum *.deb >SHA256SUMS; cat SHA256SUMS)
-      - name: Verify the current signed repository and exact extension-only payload
-        run: |
-          set -Eeuo pipefail
-          bash ci/wallpaper-extension/verify-payload.sh candidate/ayusos-control-center_2.0.3_all.deb
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ayusos-control-center-203-quietud-candidate
-          path: candidate/
-          retention-days: 7
   installed:
-    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
@@ -52,6 +22,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ayusos-control-center-203-quietud-candidate
+          run-id: 52826230215
+          github-token: ${{ github.token }}
           path: candidate
       - name: Preparar KVM y herramientas de GUI
         run: |
@@ -63,7 +35,8 @@ jobs:
       - name: Verificar DEB exacto y descargar ISO Debian 2.0.1 oficial
         run: |
           set -Eeuo pipefail
-          test "$(cat candidate/candidate-commit.txt)" = "$GITHUB_SHA"
+          test "$(cat candidate/candidate-commit.txt)" = "ff83eabb6d5a8451af455efb4f73a8f06c835454"
+          echo '4bf0e348091da00e4bb860520a3bf28a70507737fbda92deab6028286d9550a7  candidate/ayusos-control-center_2.0.3_all.deb' | sha256sum -c
           (cd candidate; sha256sum -c SHA256SUMS; cat SHA256SUMS)
           cp candidate/ayusos-control-center_2.0.3_all.deb fixture/tests/debian-vm/candidate.deb
           cp ci/wallpaper-extension/manifest.json fixture/tests/debian-vm/manifest.json
@@ -83,7 +56,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aio-203-quietud-real-gnome-evidence
+          name: aio-203-quietud-native-selector-verified-evidence
           path: results/
           retention-days: 7
           if-no-files-found: ignore

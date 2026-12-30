@@ -180,6 +180,8 @@ class VM:
     def wait_result(self,key,tries=120):
         for i in range(tries):
             if (results/(key+".exit")).exists():break
+            if key=="gallery-ready" and (results/"wallpaper.exit").exists():
+                raise RuntimeError("Guest exited before opening gallery: "+(results/"wallpaper.log").read_text())
             if key=="live-recovery" and i%2==0:
                 v,p=self.capture(f"{key}-progress-{i:02}")
                 # Real Polkit agent, using a password created only for this
