@@ -64,7 +64,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends dpkg-dev gnupg
           test "$(cat candidate/candidate-commit.txt)" = 'ff83eabb6d5a8451af455efb4f73a8f06c835454'
-          test "$(cat candidate/candidate-epoch.txt)" = '1798659832'
+          # Candidate build obtains SOURCE_DATE_EPOCH from its exact git commit timestamp.
+          test "$(date -u -d "$(gh api "repos/$GH_REPO/commits/ff83eabb6d5a8451af455efb4f73a8f06c835454" --jq .commit.committer.date)" +%s)" = '1798659832'
+          (cd candidate; sha256sum -c SHA256SUMS)
           printf '%s  %s\n' "$SHA" candidate/ayusos-control-center_2.0.3_all.deb | sha256sum -c
           python3 source/scripts/extension-only.py site candidate/ayusos-control-center_2.0.3_all.deb "$RUNNER_TEMP/stage"
       - name: Firmar exclusivamente los metadatos de la extensión
