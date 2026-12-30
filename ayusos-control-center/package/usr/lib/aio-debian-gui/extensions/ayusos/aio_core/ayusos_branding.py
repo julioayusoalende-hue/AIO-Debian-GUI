@@ -48,14 +48,16 @@ ROLLING_PAIRS = {
     "madrid-gran-via": "Madrid · Gran Vía",
     "pulso-de-terminal": "Pulso de Terminal",
     "teide-de-obsidiana": "Teide de Obsidiana",
+    "quietud-de-jade": "Quietud de Jade",
 }
 
 
 def get_rolling_wallpaper_pairs() -> list[dict[str, str]]:
     pairs = []
     for slug, name in ROLLING_PAIRS.items():
-        light = WALLPAPERS_DIR / f"rolling-{slug}-claro.jpg"
-        dark = WALLPAPERS_DIR / f"rolling-{slug}-oscuro.jpg"
+        extension = "png" if slug == "quietud-de-jade" else "jpg"
+        light = WALLPAPERS_DIR / f"rolling-{slug}-claro.{extension}"
+        dark = WALLPAPERS_DIR / f"rolling-{slug}-oscuro.{extension}"
         if light.is_file() and dark.is_file():
             pairs.append({"id": slug, "name": name, "light": str(light), "dark": str(dark)})
     return pairs

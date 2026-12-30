@@ -36,9 +36,9 @@ def descendants(widget):
 class RollingWallpapersTests(unittest.TestCase):
     def test_exact_images_and_catalog(self):
         manifest = json.loads((ROOT / "wallpapers-rolling.json").read_text())
-        self.assertEqual(len(manifest["files"]), 10)
+        self.assertEqual(len(manifest["files"]), 12)
         catalog = ET.parse(XML).getroot().findall("wallpaper")
-        self.assertEqual(len(catalog), 5)
+        self.assertEqual(len(catalog), 6)
         names = {Path(node.findtext(tag)).name for node in catalog
                  for tag in ("filename", "filename-dark")}
         self.assertEqual(names, {"rolling-" + entry["name"] for entry in manifest["files"]})
@@ -49,12 +49,16 @@ class RollingWallpapersTests(unittest.TestCase):
             self.assertEqual(hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest(),
                              entry["git_blob"])
             pixbuf = GdkPixbuf.Pixbuf.new_from_file(str(path))
-            self.assertEqual((pixbuf.get_width(), pixbuf.get_height()), (2560, 1440))
+            self.assertEqual((pixbuf.get_width(), pixbuf.get_height()), tuple(entry.get("resolution", [2560,1440])))
+            if entry["name"].startswith("quietud-de-jade-"):
+                self.assertEqual(entry["source_commit"], "0bf2d3923327f1e46941672eb1a38e14e67e7e27")
+                self.assertEqual(hashlib.sha256(data).hexdigest(), entry["sha256"])
+                self.assertEqual(entry["resolution"], [3840,2160])
 
-    def test_catalog_lists_five_complete_pairs_without_hiding_old_images(self):
+    def test_catalog_lists_six_complete_pairs_without_hiding_old_images(self):
         with patch.object(branding, "WALLPAPERS_DIR", WALLS):
             pairs = branding.get_rolling_wallpaper_pairs()
-            self.assertEqual(len(pairs), 5)
+            self.assertEqual(len(pairs), 6)
             all_walls = branding.get_available_wallpapers()
             self.assertTrue(any(w["id"] == "ayusos-claro" for w in all_walls))
             self.assertFalse(branding.set_wallpaper_pair(pairs[0]["light"], pairs[1]["dark"]))
@@ -81,7 +85,7 @@ class RollingWallpapersTests(unittest.TestCase):
                 card.destroy()
             self.assertEqual(settings.get_string("picture-uri"), "file:///tmp/original.jpg")
             self.assertEqual(settings.get_string("picture-uri-dark"), "file:///tmp/original-dark.jpg")
-            pair = pairs[0]
+            pair = next(pair for pair in pairs if pair["id"] == "quietud-de-jade")
             card = gallery._crear_tarjeta_pareja_wallpaper(pair)
             button = next(w for w in descendants(card) if isinstance(w, Gtk.Button)
                           and "Usar pareja" in w.get_label())

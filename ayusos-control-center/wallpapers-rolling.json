@@ -60,6 +60,30 @@
       "size": 1335295,
       "git_blob": "6390bbf83af37730e7b20012de769db7b766e69e",
       "source": "branding/wallpapers/templario/oscuro.jpg"
+    },
+    {
+      "name": "quietud-de-jade-claro.png",
+      "size": 696125,
+      "git_blob": "21e7afabdc2d3d50f46d0e1711bb40d5ca8e0fc7",
+      "source": "branding/quietud-de-jade/claro.png",
+      "source_commit": "0bf2d3923327f1e46941672eb1a38e14e67e7e27",
+      "sha256": "4d88b3a06fb127037ef19bc1a85406dae8575087a6985b63bef5eb7fbf6b63ba",
+      "resolution": [
+        3840,
+        2160
+      ]
+    },
+    {
+      "name": "quietud-de-jade-oscuro.png",
+      "size": 331770,
+      "git_blob": "7a04c0e64d0585b8e211560e260b003eb9866aaa",
+      "source": "branding/quietud-de-jade/oscuro.png",
+      "source_commit": "0bf2d3923327f1e46941672eb1a38e14e67e7e27",
+      "sha256": "5560a4d27ab386be42179d53c43e188800de50b56d3328e468b1985d8885dacc",
+      "resolution": [
+        3840,
+        2160
+      ]
     }
   ]
 }

@@ -101,4 +101,6 @@ El onboarding y el mantenimiento inicial se omiten en modo Live para no interrum
 
 ## Nuevos fondos de Rolling
 
-En Branding AyusOS → Fondos de pantalla, las cinco parejas de Rolling se muestran con sus variantes originales claro/oscuro. «Usar pareja claro/oscuro» permite que GNOME elija la variante según el modo de apariencia. También puedes elegir cualquiera de las dos por separado. La actualización de la extensión no cambia el fondo seleccionado ni la versión de AyusOS Linux.
+En Branding AyusOS → Fondos de pantalla, las seis parejas de Rolling se muestran con sus variantes originales claro/oscuro; Quietud de Jade se ofrece como opción en PNG 4K (3840×2160), sin convertirse en el fondo predeterminado de Debian. «Usar pareja claro/oscuro» permite que GNOME elija la variante según el modo de apariencia. También puedes elegir cualquiera de las dos por separado. La actualización de la extensión no cambia el fondo seleccionado ni la versión de AyusOS Linux.
+
+Quietud de Jade conserva los PNG originales de AyusOS Rolling (`0bf2d3923327f1e46941672eb1a38e14e67e7e27`, `branding/quietud-de-jade/`), procedentes de AyusOS NixOS y reutilizados con autorización del propietario de AyusOS. No se han redimensionado ni recomprimido. Las cinco parejas QHD anteriores y el fondo predeterminado de Debian permanecen intactos.

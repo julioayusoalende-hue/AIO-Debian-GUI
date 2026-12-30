@@ -1,0 +1,89 @@
+name: Quietud de Jade Debian extension 2.0.3 (test only)
+on:
+  push:
+    branches: [dot/quietud-debian-extension-203-lab]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test and build only the extension
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 librsvg2-common dpkg-dev gnupg grub-common pkexec xvfb xauth gsettings-desktop-schemas
+          GSETTINGS_BACKEND=memory PYTHONDONTWRITEBYTECODE=1 xvfb-run -a /usr/bin/python3 -m unittest discover -s ayusos-control-center/tests -v
+          bash ayusos-control-center/build-deb.sh
+          mkdir candidate
+          cp ayusos-control-center/dist/ayusos-control-center_2.0.3_all.deb candidate/
+          bash ayusos-control-center/build-deb.sh
+          cmp candidate/ayusos-control-center_2.0.3_all.deb ayusos-control-center/dist/ayusos-control-center_2.0.3_all.deb
+          echo "$GITHUB_SHA" >candidate/candidate-commit.txt
+          (cd candidate; sha256sum *.deb >SHA256SUMS; cat SHA256SUMS)
+      - name: Verify the current signed repository and exact extension-only payload
+        run: |
+          set -Eeuo pipefail
+          bash ci/wallpaper-extension/verify-payload.sh candidate/ayusos-control-center_2.0.3_all.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ayusos-control-center-203-quietud-candidate
+          path: candidate/
+          retention-days: 7
+  installed:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: d26c61d610d4bc48037f1a0b9c816c766006b53c
+          path: fixture
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ayusos-control-center-203-quietud-candidate
+          path: candidate
+      - name: Preparar KVM y herramientas de GUI
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y qemu-system-x86 qemu-utils ovmf imagemagick tesseract-ocr tesseract-ocr-spa acl
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: Verificar DEB exacto y descargar ISO Debian 2.0.1 oficial
+        run: |
+          set -Eeuo pipefail
+          test "$(cat candidate/candidate-commit.txt)" = "$GITHUB_SHA"
+          (cd candidate; sha256sum -c SHA256SUMS; cat SHA256SUMS)
+          cp candidate/ayusos-control-center_2.0.3_all.deb fixture/tests/debian-vm/candidate.deb
+          cp ci/wallpaper-extension/manifest.json fixture/tests/debian-vm/manifest.json
+          cp ci/wallpaper-extension/wallpaper-guest.sh fixture/tests/debian-vm/wallpaper-guest.sh
+          cp ci/wallpaper-extension/wallpaper-ui.py fixture/tests/debian-vm/wallpaper-ui.py
+          cp ci/wallpaper-extension/wallpaper-host.py fixture/tests/debian-vm/wallpaper-host.py
+          iso=AyusOS-Linux-2.0.1-amd64.iso
+          for n in 01 02 03 04; do
+            curl -fsSL --retry 4 --max-time 1500 "https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v2.0.1/$iso.part-$n" -o "$iso.part-$n"
+          done
+          cat "$iso".part-* > "$iso"
+          rm -- "$iso".part-*
+          test "$(stat -c %s "$iso")" = 4898357248
+          printf '%s  %s\n' 2b4c92fc38f896c7503d0b91a01ef01b4ae2b39794cf2f9ab09660b65b44e39e "$iso" | sha256sum -c
+      - name: Instalar con Calamares, actualizar solo extensión y probar galería AiO en GNOME
+        run: python3 fixture/tests/debian-vm/wallpaper-host.py AyusOS-Linux-2.0.1-amd64.iso uefi results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aio-203-quietud-real-gnome-evidence
+          path: results/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -31,4 +31,10 @@
     <filename-dark>/usr/share/backgrounds/ayusos/rolling-teide-de-obsidiana-oscuro.jpg</filename-dark>
     <options>zoom</options>
   </wallpaper>
+  <wallpaper deleted="false">
+    <name>AyusOS · Quietud de Jade</name>
+    <filename>/usr/share/backgrounds/ayusos/rolling-quietud-de-jade-claro.png</filename>
+    <filename-dark>/usr/share/backgrounds/ayusos/rolling-quietud-de-jade-oscuro.png</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
 </wallpapers>
