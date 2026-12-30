@@ -82,13 +82,13 @@ La referencia anterior del 14/11/2026 se conserva en [v2.0.0-historica-20261114]
 
 [Consultar el historial completo →](CHANGELOG.md)
 
-### Centro de Control de AyusOS 2.0.3 (candidata, edición Debian)
+### Centro de Control de AyusOS 2.0.3 (estable, edición Debian)
 
 **Branding AyusOS → Fondos de pantalla** incluye las cinco parejas originales de Rolling (Blasón, El templario, Gran Vía, Pulso de Terminal y Teide de Obsidiana), en 2560×1440, y añade Quietud de Jade en PNG 4K (3840×2160) como pareja opcional. El fondo predeterminado de Debian no cambia. Selecciona una variante fija o «Usar pareja claro/oscuro» para que GNOME elija según el modo de apariencia. Conserva los fondos anteriores y el que ya hayas seleccionado, sin cambiar la versión de AyusOS Linux Debian ni la ISO.
 
 La extensión de AyusOS Debian comprueba automáticamente las nuevas versiones del sistema y muestra avisos de GNOME con **Instalar actualización** o **Más tarde**, aunque AiO esté cerrado. La instalación sigue requiriendo confirmación y mantiene las protecciones de recuperación. La comprobación no instala paquetes automáticamente.
 
-La extensión estable 2.0.2 se actualiza mediante el canal APT firmado existente. Conserva la función de notificaciones introducida en 2.0.1. El núcleo de AiO sigue en 2.0.0; no es necesario reinstalar ni cambiar la ISO. Actualiza normalmente desde AiO o APT y cierra sesión o reinicia una vez para activar los avisos. [Publicación de notificaciones 2.0.1](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/tag/ayusos-control-center-v2.0.1) · [Pruebas reales de GNOME](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52051584203) · [Actualización firmada comprobada](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52069269091).
+La extensión estable 2.0.3 se actualiza mediante el canal APT firmado existente. Conserva la función de notificaciones introducida en 2.0.1. El núcleo de AiO sigue en 2.0.0; no es necesario reinstalar ni cambiar la ISO. Actualiza normalmente desde AiO o APT y cierra sesión o reinicia una vez para activar los avisos. [Publicación de notificaciones 2.0.1](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/tag/ayusos-control-center-v2.0.1) · [Pruebas reales de GNOME](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52051584203) · [Actualización firmada comprobada](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52069269091).
 
 ## Descargas
 
@@ -98,7 +98,7 @@ La extensión estable 2.0.2 se actualiza mediante el canal APT firmado existente
 
 **[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/latest)**
 
-Para AyusOS Debian, la extensión del Centro de Control tiene su [publicación estable independiente 2.0.2](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/tag/ayusos-control-center-v2.0.2) y se actualiza por APT.
+Para AyusOS Debian, la extensión del Centro de Control tiene su [publicación estable independiente 2.0.3](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/tag/ayusos-control-center-v2.0.3) y se actualiza por APT.
 
 La serie actual se distribuye exclusivamente como DEB. El soporte para gestionar aplicaciones Flatpak, Snap o AppImage no significa que AiO se distribuya en esos formatos.
 
@@ -201,7 +201,7 @@ Las comprobaciones gráficas requieren PyGObject, GTK 3, VTE y una pantalla disp
 
 Cada cambio en `testing` que supera las comprobaciones publica una preversión sin modificar `main` ni el repositorio APT estable. Parte de la siguiente versión respecto a la última estable: por ejemplo, tras `1.1.1`, `1.1.3~testing.N.INTENTO`.
 
-Una publicación conjunta futura debe superar tanto la versión del núcleo como la de la extensión ya publicada; en este momento la siguiente versión conjunta debe superar la versión de extensión instalada (2.0.3 tras su publicación). Los paquetes ya publicados conservan sus bytes y versiones.
+Una publicación conjunta futura debe superar tanto la versión del núcleo como la de la extensión ya publicada; en este momento la siguiente versión conjunta debe superar la versión de extensión instalada (2.0.3; siguiente versión conjunta 2.0.4 o posterior). Los paquetes ya publicados conservan sus bytes y versiones.
 
 El contador se aplica al paquete construido. Debian considera esa preversión anterior a `1.1.3`. La publicación estable se realiza por separado, sin arrastrar el contador.
 

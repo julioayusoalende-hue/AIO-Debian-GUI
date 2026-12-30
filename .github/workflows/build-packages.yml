@@ -40,6 +40,9 @@ jobs:
           if dpkg --compare-versions "${VERSION#*:}" ge "$EXT"; then
             bash ayusos-control-center/build-deb.sh --aio-release-version "$VERSION"
             EXT=${VERSION#*:}
+          elif [[ $EXT == 2.0.3 ]]; then
+            SOURCE_DATE_EPOCH=1798659832 bash ayusos-control-center/build-deb.sh
+            echo "4bf0e348091da00e4bb860520a3bf28a70507737fbda92deab6028286d9550a7  ayusos-control-center/dist/ayusos-control-center_2.0.3_all.deb" | sha256sum -c
           elif [[ $EXT == 2.0.2 ]]; then
             SOURCE_DATE_EPOCH=1798359322 bash ayusos-control-center/build-deb.sh
             echo "e2508075c30e4b26850ee24e3314d55028fb945d5b24bbd3165dab8fdb04ef46  ayusos-control-center/dist/ayusos-control-center_2.0.2_all.deb" | sha256sum -c
