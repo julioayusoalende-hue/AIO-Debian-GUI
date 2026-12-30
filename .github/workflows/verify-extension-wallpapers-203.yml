@@ -1,0 +1,150 @@
+name: Verificar públicamente extensión 2.0.3 y publicación independiente
+on:
+  push:
+    branches: [ci/verify-extension-wallpapers-203]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Descargar paquetes anteriores exactos y comprobar origen
+        run: |
+          set -Eeuo pipefail
+          mkdir baseline
+          old=https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/138f9b9e636fa9d9e12e42571c09328a9b8e0c80/pool/main/a
+          curl -fsSL --retry 3 "$old/aio-debian-gui/aio-debian-gui_2.0.0_all.deb" -o baseline/aio-debian-gui_2.0.0_all.deb
+          curl -fsSL --retry 3 "$old/ayusos-control-center/ayusos-control-center_2.0.2_all.deb" -o baseline/ayusos-control-center_2.0.2_all.deb
+          cd baseline
+          printf '%s  %s\n' a1c108d0afdcd9505fcbeed9db0ee079ebc58ad890ecaf23376ef1ee609a8c13 aio-debian-gui_2.0.0_all.deb e2508075c30e4b26850ee24e3314d55028fb945d5b24bbd3165dab8fdb04ef46 ayusos-control-center_2.0.2_all.deb | sha256sum -c
+          dpkg-deb -x aio-debian-gui_2.0.0_all.deb /tmp/aio-old
+          cp /tmp/aio-old/usr/share/keyrings/aio-debian-gui.gpg official.gpg
+          test "$(gpg --show-keys --with-colons official.gpg | awk -F: '$1=="fpr"{print $10;exit}')" = 04A52381A2035D5B9524CA6AE0E64B8EE0F9000C
+      - name: Validar firmas, índices y paquetes de ambas ubicaciones públicas
+        run: |
+          set -Eeuo pipefail
+          cat >/tmp/verify.py <<'PY'
+          from pathlib import Path
+          import hashlib,gzip,lzma
+          r=Path("Release.verified").read_text().split("\nSHA256:\n",1)[1]
+          records={line.split()[2]:(line.split()[0],int(line.split()[1])) for line in r.splitlines() if line.startswith(" ") and len(line.split())==3}
+          assert set(records)=={"main/binary-all/Packages","main/binary-all/Packages.gz","main/binary-all/Packages.xz","main/dep11/Components-all.yml","main/dep11/Components-all.yml.gz"}
+          for n in ("Components-all.yml","Components-all.yml.gz"):
+              dep=Path(n).read_bytes()
+              assert (hashlib.sha256(dep).hexdigest(),len(dep))==records["main/dep11/"+n]
+          assert gzip.decompress(Path("Components-all.yml.gz").read_bytes())==Path("Components-all.yml").read_bytes()
+          for n in ("Packages","Packages.gz","Packages.xz"):
+              b=Path(n).read_bytes()
+              assert (hashlib.sha256(b).hexdigest(),len(b))==records["main/binary-all/"+n]
+          b=Path("Packages").read_bytes()
+          assert gzip.decompress(Path("Packages.gz").read_bytes())==b==lzma.decompress(Path("Packages.xz").read_bytes())
+          expected={("aio-debian-gui","1:2.0.0"):"a1c108d0afdcd9505fcbeed9db0ee079ebc58ad890ecaf23376ef1ee609a8c13",("ayusos-control-center","2.0.3"):"4bf0e348091da00e4bb860520a3bf28a70507737fbda92deab6028286d9550a7"}
+          found={}
+          for part in b.decode().split("\n\n"):
+              row=dict(line.split(": ",1) for line in part.splitlines() if ": " in line and not line.startswith((" ","\t")))
+              k=(row.get("Package"),row.get("Version"))
+              if k in expected:
+                  assert row["SHA256"]==expected[k] and row["Filename"].startswith("pool/main/") and ".." not in row["Filename"].split("/")
+                  found[k]=row["Filename"]
+          assert found.keys()==expected.keys() and len([p for p in b.decode().split('\n\n') if p.strip()])==2
+          Path("download-list").write_text("\n".join(f"{expected[k]} {v}" for k,v in found.items())+"\n")
+          PY
+          export KEY="$PWD/baseline/official.gpg"
+          verify() (
+            set -Eeuo pipefail
+            mkdir -p "$2"; cd "$2"
+            for n in InRelease Release Release.gpg; do curl -fsSL --retry 2 "$1/dists/stable/$n" -o "$n"; done
+            gpgv --keyring "$KEY" --status-fd 1 --output Release.verified InRelease >gpg-status
+            grep -E '^\[GNUPG:\] VALIDSIG .*04A52381A2035D5B9524CA6AE0E64B8EE0F9000C' gpg-status
+            gpgv --keyring "$KEY" Release.gpg Release
+            cmp Release.verified Release
+            for n in Packages Packages.gz Packages.xz; do curl -fsSL --retry 2 "$1/dists/stable/main/binary-all/$n" -o "$n"; done
+            for n in Components-all.yml Components-all.yml.gz; do curl -fsSL --retry 2 "$1/dists/stable/main/dep11/$n" -o "$n"; done
+            python3 /tmp/verify.py
+            while read -r hash file; do
+              curl -fsSL --retry 2 "$1/$file" -o "$(basename "$file")"
+              printf '%s  %s\n' "$hash" "$(basename "$file")" | sha256sum -c
+            done <download-list
+          )
+          for origin in raw pages; do
+            if [[ "$origin" == raw ]]; then url=https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/gh-pages; else url=https://julioayusoalende-hue.github.io/AIO-Debian-GUI; fi
+            ok=0
+            for n in $(seq 1 24); do
+              if bash -euo pipefail -c "$(declare -f verify); verify \"\$1\" \"\$2\"" _ "$url" "/tmp/public-$origin-$n"; then ok=1; break; fi
+              sleep 15
+            done
+            test "$ok" = 1
+            echo "AIO_203_EXTENSION_PUBLIC_SIGNATURE_PASS:$origin"
+          done
+      - name: Actualizar únicamente la extensión mediante APT real
+        run: |
+          set -Eeuo pipefail
+          docker run --rm -v "$PWD/baseline:/baseline:ro" debian:13 bash -Eeuo pipefail -c '
+            export DEBIAN_FRONTEND=noninteractive LC_ALL=C
+            apt-get update -qq
+            apt-get -y --no-install-recommends install /baseline/aio-debian-gui_2.0.0_all.deb /baseline/ayusos-control-center_2.0.2_all.deb >/tmp/setup.log || { tail -60 /tmp/setup.log; exit 1; }
+            cp /baseline/official.gpg /usr/share/keyrings/aio-verify.gpg
+            echo "deb [signed-by=/usr/share/keyrings/aio-verify.gpg] https://julioayusoalende-hue.github.io/AIO-Debian-GUI stable main" >/tmp/aio.list
+            opts=(-o Dir::Etc::sourcelist=/tmp/aio.list -o Dir::Etc::sourceparts=- -o APT::Update::Error-Mode=any)
+            apt-get "${opts[@]}" update
+            apt-cache "${opts[@]}" policy aio-debian-gui ayusos-control-center
+            apt-get "${opts[@]}" -s upgrade | tee /tmp/plan
+            test "$(awk "/^Inst /{print \$2}" /tmp/plan)" = ayusos-control-center
+            grep -F "Inst ayusos-control-center [2.0.2] (2.0.3 " /tmp/plan
+            apt-get "${opts[@]}" -y --only-upgrade install ayusos-control-center
+            test "$(dpkg-query -W -f="\${Version}" aio-debian-gui)" = 1:2.0.0
+            test "$(dpkg-query -W -f="\${Version}" ayusos-control-center)" = 2.0.3
+            dpkg -V ayusos-control-center
+            test "$(find /usr/share/backgrounds/ayusos -name "rolling-*.jpg" -type f | wc -l)" = 10
+            test "$(find /usr/share/backgrounds/ayusos -name "rolling-quietud-de-jade-*.png" -type f | wc -l)" = 2
+            echo "4d88b3a06fb127037ef19bc1a85406dae8575087a6985b63bef5eb7fbf6b63ba  /usr/share/backgrounds/ayusos/rolling-quietud-de-jade-claro.png" | sha256sum -c
+            echo "5560a4d27ab386be42179d53c43e188800de50b56d3328e468b1985d8885dacc  /usr/share/backgrounds/ayusos/rolling-quietud-de-jade-oscuro.png" | sha256sum -c
+            test "$(grep -c "<wallpaper" /usr/share/gnome-background-properties/ayusos-rolling.xml)" = 7
+            grep -F "AyusOS · Quietud de Jade" /usr/share/gnome-background-properties/ayusos-rolling.xml
+            test -z "$(grep "^Remv " /tmp/plan || true)"
+            test -f /usr/share/gnome-background-properties/ayusos-rolling.xml
+            dpkg -L ayusos-control-center | grep -E "ayusos-release-refresh.timer|notifier.*timer|notifier.*path|org.ayusos.UpdateNotifier"
+            echo AIO_203_PUBLIC_APT_UPGRADE_PASS
+          '
+  release:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Publicar extensión independiente sin sustituir el núcleo estable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: julioayusoalende-hue/AIO-Debian-GUI
+        run: |
+          set -Eeuo pipefail
+          latest=$(gh release view --json tagName --jq .tagName)
+          test "$latest" = v2.0.0
+          tag=ayusos-control-center-v2.0.3
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "La publicación ya existe; no se sustituirá."
+            exit 1
+          fi
+          deb=ayusos-control-center_2.0.3_all.deb
+          curl -fsSL --retry 4 "https://julioayusoalende-hue.github.io/AIO-Debian-GUI/pool/main/a/ayusos-control-center/$deb" -o "$deb"
+          printf '%s  %s\n' 4bf0e348091da00e4bb860520a3bf28a70507737fbda92deab6028286d9550a7 "$deb" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          cat > notes.md <<'EOF'
+          Actualización independiente de la extensión **AyusOS Centro de Control 2.0.3**, para AyusOS Linux Debian 2.0.1. El núcleo de AiO Debian GUI sigue en 2.0.0.
+
+          En **Branding AyusOS → Fondos de pantalla** hay seis parejas claro/oscuro. Quietud de Jade se añade como opción en PNG original 4K (3840×2160), sin sustituir el fondo predeterminado de Debian ni las preferencias personales.
+
+          La actualización llega por el canal APT firmado existente. No requiere reinstalar el sistema ni cambiar la ISO.
+
+          Validación: 93 pruebas de extensión y dos instalaciones reales GNOME con selección desde la galería AiO, conservación de preferencias y variantes claro/oscuro. GNOME nativo muestra la etiqueta del fondo; no se verificó independientemente el clic en su selector nativo debido a las coordenadas de la automatización Wayland.
+
+          [Pruebas exactas de galería](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52826230215) · [Segunda instalación real](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/actions/runs/52829399421)
+          EOF
+          gh release create "$tag" "$deb" SHA256SUMS --target ff83eabb6d5a8451af455efb4f73a8f06c835454 --latest=false --title "AyusOS Centro de Control 2.0.3 · Quietud de Jade" --notes-file notes.md
+          test "$(gh release view --json tagName --jq .tagName)" = "$latest"
+          mkdir verify-release
+          gh release download "$tag" -D verify-release
+          (cd verify-release; sha256sum -c SHA256SUMS)
+          echo AIO_203_STANDALONE_NONLATEST_RELEASE_PASS
